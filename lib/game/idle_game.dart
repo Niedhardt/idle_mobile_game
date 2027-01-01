@@ -18,6 +18,7 @@ import 'components/slime_component.dart';
 import 'format.dart';
 import 'model/battle.dart';
 import 'model/game_save.dart';
+import 'model/offline.dart';
 import 'model/progress.dart';
 import 'model/slime_color.dart';
 import 'model/upgrade.dart';
@@ -25,6 +26,7 @@ import 'save_store.dart';
 import 'ui/blacksmith_view.dart';
 import 'ui/resources_popup.dart';
 import 'ui/upgrades_popup.dart';
+import 'ui/welcome_back_popup.dart';
 
 /// Draws a [Battle], lets the player control it, and saves the game.
 class IdleGame extends FlameGame {
@@ -34,7 +36,9 @@ class IdleGame extends FlameGame {
     Battle? battle,
     Random? random,
     bool? testingTools,
+    DateTime Function()? clock,
   }) : testingTools = testingTools ?? kDebugMode,
+       _clock = clock ?? DateTime.now,
        progress = save?.progress ?? Progress(),
        battle = battle ?? Battle(),
        _save = save,
@@ -53,6 +57,7 @@ class IdleGame extends FlameGame {
     overlayBuilderMap: {
       UpgradesPopup.id: (context, game) => UpgradesPopup(game: game),
       ResourcesPopup.id: (context, game) => ResourcesPopup(game: game),
+      WelcomeBackPopup.id: (context, game) => WelcomeBackPopup(game: game),
       BlacksmithView.id: (context, game) => BlacksmithView(game: game),
       ResourcesPopup.blacksmithId: (context, game) =>
           ResourcesPopup(game: game, withBars: true),
@@ -77,6 +82,15 @@ class IdleGame extends FlameGame {
   final GameSave? _save;
   final SaveStore? _store;
   final Random _random;
+
+  /// The time now. Tests give their own.
+  final DateTime Function() _clock;
+
+  /// The time of the last frame, to notice when the app was away.
+  DateTime? _lastFrame;
+
+  /// What was earned the last time the game was away.
+  OfflineReport? offlineReport;
 
   /// Tools for testing, such as the speed button. On in debug builds, which
   /// `flutter run` makes, and never in release builds for the stores.
@@ -116,6 +130,10 @@ class IdleGame extends FlameGame {
         health: save.health,
         auto: save.auto,
       );
+      final savedAt = save.savedAt;
+      if (savedAt != null) {
+        catchUp(_clock().difference(savedAt));
+      }
     }
 
     _character = CharacterComponent(battle, position: Vector2(_width / 2, 530));
@@ -138,7 +156,7 @@ class IdleGame extends FlameGame {
       _barBackground(
         Rect.fromLTWH(0, _bottomBar, _width, _height - _bottomBar),
       ),
-      _PixelIcon(coinArt, _coinPalette, position: Vector2(10, 9)),
+      _PixelIcon(coinArt, coinPalette, position: Vector2(10, 9)),
       _goldText,
       _playerLevelText,
       HealthBar(
@@ -156,6 +174,16 @@ class IdleGame extends FlameGame {
         anchor: Anchor.centerRight,
         onPressed: () => overlays.add(ResourcesPopup.id),
       ),
+      if (testingTools)
+        GameButton(
+          label: () => '+1h',
+          fontSize: 11,
+          position: Vector2(_width - 92, _topBar / 2),
+          size: Vector2(38, 24),
+          anchor: Anchor.centerRight,
+          // Pretends the app was closed for an hour.
+          onPressed: () => catchUp(const Duration(hours: 1)),
+        ),
       if (testingTools)
         GameButton(
           label: () => 'x$speed',
@@ -281,6 +309,14 @@ class IdleGame extends FlameGame {
 
   @override
   void update(double dt) {
+    // Frames stop while the app is in the background. A long gap is played
+    // as time away.
+    final now = _clock();
+    final last = _lastFrame;
+    _lastFrame = now;
+    if (last != null) {
+      catchUp(now.difference(last));
+    }
     final step = min(dt, _maxFrame) * speed;
     battle.update(step);
     // The furnaces keep going while the player is in the battle.
@@ -315,9 +351,30 @@ class IdleGame extends FlameGame {
     highestLevel: battle.highestLevel,
     health: battle.health,
     auto: battle.auto,
+    savedAt: _clock().toUtc(),
   );
 
   void saveNow() => _store?.save(snapshot);
+
+  /// Plays the time away, if it is long enough to count, and shows what was
+  /// earned.
+  void catchUp(Duration away) {
+    final report = playOffline(
+      progress: progress,
+      battle: battle,
+      away: away,
+      random: _random,
+    );
+    if (report == null) {
+      return;
+    }
+    offlineReport = report;
+    _playerLevel = progress.playerLevel.level;
+    overlays
+      ..remove(WelcomeBackPopup.id)
+      ..add(WelcomeBackPopup.id);
+    saveNow();
+  }
 
   /// Returns whether the player could afford it.
   bool buy(Upgrade upgrade) {
@@ -339,29 +396,7 @@ class IdleGame extends FlameGame {
 
   /// Gives the battle the character's upgraded stats. A new number of enemies
   /// starts with the next wave.
-  void _applyProgress() {
-    // Choosing the number of enemies is left out for now, so it always
-    // follows the suggestion.
-    progress.enemyCount = progress.suggestedEnemyCount;
-    battle
-      ..damage =
-          progress.valueOf(Upgrade.damage) *
-          progress.heroValueOf(HeroUpgrade.damage)
-      ..fingerShare = progress.heroValueOf(HeroUpgrade.fingerDamage)
-      ..attackInterval = 1 / progress.valueOf(Upgrade.attackSpeed)
-      ..targets = progress.valueOf(Upgrade.targets).round()
-      ..enemyCount = progress.enemyCount;
-    final maxHealth =
-        progress.valueOf(Upgrade.health) *
-        progress.heroValueOf(HeroUpgrade.health);
-    if (battle.phase != BattlePhase.defeated) {
-      battle.health = min(
-        maxHealth,
-        battle.health + maxHealth - battle.maxHealth,
-      );
-    }
-    battle.maxHealth = maxHealth;
-  }
+  void _applyProgress() => progress.applyTo(battle);
 
   Iterable<Enemy> _touchedEnemies() {
     final point = _finger.point;
@@ -442,12 +477,6 @@ class IdleGame extends FlameGame {
       ),
     );
   }
-
-  static const Map<String, Color> _coinPalette = {
-    'o': Color(0xFFA8740A),
-    'y': Color(0xFFF2C230),
-    'l': Color(0xFFFFF1A8),
-  };
 }
 
 class _PixelIcon extends PositionComponent {

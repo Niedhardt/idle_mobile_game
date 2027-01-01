@@ -8,11 +8,12 @@ class GameSave {
     required this.highestLevel,
     required this.health,
     required this.auto,
+    this.savedAt,
   });
 
   /// Returns null when [json] is not a save this version understands.
   static GameSave? fromJson(Object? json) {
-    // Older versions had one gel instead of four, or no blacksmith.
+    // Older versions had one gel instead of four, no blacksmith or no time.
     // Progress.fromJson reads them all.
     final version = json is Map<String, dynamic> ? json['version'] : null;
     if (json is! Map<String, dynamic> ||
@@ -36,16 +37,20 @@ class GameSave {
         auto is! bool) {
       return null;
     }
+    final savedAt = json['savedAt'];
     return GameSave(
       progress: Progress.fromJson(progress),
       level: level,
       highestLevel: highestLevel,
       health: health.toDouble(),
       auto: auto,
+      savedAt: savedAt is int
+          ? DateTime.fromMillisecondsSinceEpoch(savedAt, isUtc: true)
+          : null,
     );
   }
 
-  static const int _version = 4;
+  static const int _version = 5;
 
   final Progress progress;
   final int level;
@@ -53,8 +58,12 @@ class GameSave {
   final double health;
   final bool auto;
 
+  /// When the game was saved, to work out the time away. Null in old saves.
+  final DateTime? savedAt;
+
   Map<String, dynamic> toJson() => {
     'version': _version,
+    'savedAt': savedAt?.millisecondsSinceEpoch,
     'progress': progress.toJson(),
     'run': {
       'level': level,

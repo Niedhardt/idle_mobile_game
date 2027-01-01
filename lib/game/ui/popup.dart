@@ -22,6 +22,7 @@ class Popup extends StatelessWidget {
     required this.onClose,
     required this.children,
     this.trailing,
+    this.footer,
   });
 
   final String id;
@@ -31,6 +32,9 @@ class Popup extends StatelessWidget {
 
   /// Shown between the title and X, such as the player's gold.
   final Widget? trailing;
+
+  /// Shown below the list, where it never scrolls away, such as a button.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +76,11 @@ class Popup extends StatelessWidget {
                           children: children,
                         ),
                       ),
+                      if (footer != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                          child: footer,
+                        ),
                     ],
                   ),
                 ),

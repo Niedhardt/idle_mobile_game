@@ -35,7 +35,8 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
     2 seconds and when the app is put away. The save format is in
     `model/game_save.dart`. Change its version when the format changes.
 - Debug builds, which `flutter run` makes, have testing tools that release
-  builds never show: a speed button in the top bar (x1, x5, x20). See
+  builds never show: a speed button in the top bar (x1, x5, x20), and a
+  "+1h" button that plays one hour away, as if the app had been closed. See
   `IdleGame.testingTools`.
 - Run the formatter, analysis and tests before committing.
 - The app ID uses the placeholder `com.example`. It must be replaced before the

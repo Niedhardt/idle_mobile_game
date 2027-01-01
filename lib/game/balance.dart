@@ -184,6 +184,22 @@ abstract final class Balance {
     ),
   };
 
+  // Offline.
+
+  /// How fast the game goes while closed, as a share of playing.
+  static const double offlineSpeed = 0.5;
+
+  /// The longest time away that counts.
+  static const Duration offlineMaxAway = Duration(hours: 24);
+
+  /// Shorter times away count as nothing.
+  static const Duration offlineMinAway = Duration(minutes: 1);
+
+  /// At most this many seconds of the offline battle are played in full.
+  /// The rest uses the earnings per second of the last [offlineRateWindow].
+  static const double offlinePlayedSeconds = 3600;
+  static const double offlineRateWindow = 1800;
+
   // Pacing, in seconds.
 
   /// From a wave appearing to the character's first strike.

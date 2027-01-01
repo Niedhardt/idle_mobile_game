@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../balance.dart';
+import 'battle.dart';
 import 'player_level.dart';
 import 'slime_color.dart';
 import 'smelter.dart';
@@ -96,6 +97,28 @@ class Progress {
   };
 
   PlayerLevel get playerLevel => PlayerLevel.of(experience);
+
+  /// Gives [battle] the character's upgraded stats. A new number of enemies
+  /// starts with the next wave.
+  void applyTo(Battle battle) {
+    // Choosing the number of enemies is left out for now, so it always
+    // follows the suggestion.
+    enemyCount = suggestedEnemyCount;
+    battle
+      ..damage = valueOf(Upgrade.damage) * heroValueOf(HeroUpgrade.damage)
+      ..fingerShare = heroValueOf(HeroUpgrade.fingerDamage)
+      ..attackInterval = 1 / valueOf(Upgrade.attackSpeed)
+      ..targets = valueOf(Upgrade.targets).round()
+      ..enemyCount = enemyCount;
+    final maxHealth = valueOf(Upgrade.health) * heroValueOf(HeroUpgrade.health);
+    if (battle.phase != BattlePhase.defeated) {
+      battle.health = min(
+        maxHealth,
+        battle.health + maxHealth - battle.maxHealth,
+      );
+    }
+    battle.maxHealth = maxHealth;
+  }
 
   int levelOf(Upgrade upgrade) => _levels[upgrade] ?? 0;
 
