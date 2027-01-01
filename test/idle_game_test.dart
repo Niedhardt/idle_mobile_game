@@ -17,6 +17,7 @@ import 'package:idle_mobile_game/game/model/upgrade.dart';
 import 'package:idle_mobile_game/game/save_store.dart';
 import 'package:idle_mobile_game/game/ui/popup.dart';
 import 'package:idle_mobile_game/game/ui/resources_popup.dart';
+import 'package:idle_mobile_game/game/ui/stats_popup.dart';
 import 'package:idle_mobile_game/game/ui/upgrades_popup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -157,6 +158,41 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('resources-close')));
     await tester.pump(const Duration(milliseconds: 100));
     expect(game.overlays.isActive(ResourcesPopup.id), isFalse);
+  });
+
+  testWidgets('tapping the player level shows the stats', (tester) async {
+    final game = IdleGame();
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+
+    final area = game.world.children.whereType<TapArea>().single;
+    final screen = game.camera.localToGlobal(area.absoluteCenter);
+    await tester.tapAt(Offset(screen.x, screen.y));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(game.overlays.isActive(StatsPopup.id), isTrue);
+
+    String shown(String key) =>
+        tester.widget<FitText>(find.byKey(ValueKey('stat-$key'))).text;
+    expect(shown('level'), 'Lv 1');
+    expect(shown('damage'), formatStat(game.battle.damage));
+    expect(shown('health'), formatStat(game.battle.maxHealth));
+    expect(shown('targets'), '${game.battle.targets}');
+    // The blacksmith's stats wait for it to unlock.
+    expect(find.byKey(const ValueKey('stat-furnaces')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('stats-close')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(StatsPopup.id), isFalse);
+  });
+
+  test('stats are shown with one decimal when small', () {
+    expect(formatStat(1.03), '1');
+    expect(formatStat(1.25), '1.3');
+    expect(formatStat(12), '12');
+    expect(formatStat(12345), '12.3K');
+    expect(formatPercent(0.15), '15%');
+    expect(formatPercent(0.025), '2.5%');
+    expect(formatMultiplier(1.12), 'x1.12');
   });
 
   testWidgets('the blacksmith button unlocks at its player level', (

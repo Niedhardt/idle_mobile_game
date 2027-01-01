@@ -25,6 +25,7 @@ import 'model/upgrade.dart';
 import 'save_store.dart';
 import 'ui/blacksmith_view.dart';
 import 'ui/resources_popup.dart';
+import 'ui/stats_popup.dart';
 import 'ui/upgrades_popup.dart';
 import 'ui/welcome_back_popup.dart';
 
@@ -57,6 +58,7 @@ class IdleGame extends FlameGame {
     overlayBuilderMap: {
       UpgradesPopup.id: (context, game) => UpgradesPopup(game: game),
       ResourcesPopup.id: (context, game) => ResourcesPopup(game: game),
+      StatsPopup.id: (context, game) => StatsPopup(game: game),
       WelcomeBackPopup.id: (context, game) => WelcomeBackPopup(game: game),
       BlacksmithView.id: (context, game) => BlacksmithView(game: game),
       ResourcesPopup.blacksmithId: (context, game) =>
@@ -165,6 +167,13 @@ class IdleGame extends FlameGame {
         position: Vector2(_width / 2, 21),
         size: Vector2(80, 8),
         anchor: Anchor.topCenter,
+      ),
+      // Tapping the player level shows all the stats.
+      TapArea(
+        position: Vector2(_width / 2, 0),
+        size: Vector2(96, _topBar),
+        anchor: Anchor.topCenter,
+        onPressed: () => overlays.add(StatsPopup.id),
       ),
       GameButton(
         art: gelArt,

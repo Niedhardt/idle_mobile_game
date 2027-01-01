@@ -6,6 +6,17 @@ import 'pixel_art.dart';
 
 enum ButtonIcon { up, down }
 
+/// An invisible area that can be tapped, over something drawn elsewhere, such
+/// as the player level.
+class TapArea extends PositionComponent with TapCallbacks {
+  TapArea({required this.onPressed, super.position, super.size, super.anchor});
+
+  final void Function() onPressed;
+
+  @override
+  void onTapUp(TapUpEvent event) => onPressed();
+}
+
 /// A button whose text and state are read every frame.
 class GameButton extends PositionComponent with TapCallbacks {
   GameButton({
