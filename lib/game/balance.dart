@@ -79,49 +79,60 @@ abstract final class Balance {
   /// What one bar of each colour costs in gel of the same colour, and how
   /// long it takes.
   static const Map<SlimeColor, BarStats> bars = {
-    SlimeColor.green: BarStats(gel: 10, seconds: 60),
-    SlimeColor.blue: BarStats(gel: 10, seconds: 120),
-    SlimeColor.red: BarStats(gel: 10, seconds: 240),
-    SlimeColor.purple: BarStats(gel: 10, seconds: 480),
+    SlimeColor.green: BarStats(gel: 20, seconds: 300),
+    SlimeColor.blue: BarStats(gel: 30, seconds: 600),
+    SlimeColor.red: BarStats(gel: 40, seconds: 1200),
+    SlimeColor.purple: BarStats(gel: 50, seconds: 2400),
   };
 
   /// Furnaces the blacksmith starts with.
   static const int startingFurnaces = 1;
 
-  /// How many seconds one tap on the furnace takes off the bars.
-  static const double smeltTapSeconds = 0.5;
+  /// How much one tap on the furnace takes off the bars, as a share of a
+  /// bar's time.
+  static const double smeltTapShare = 0.005;
 
   /// The price of each level of the blacksmith's upgrades. The number of
   /// prices is the highest level. The first levels cost gel, later ones bars.
   static const Map<BlacksmithUpgrade, List<Cost>> blacksmithUpgrades = {
     BlacksmithUpgrade.smeltingSpeed: [
-      Cost.gel(SlimeColor.green, 15),
-      Cost.gel(SlimeColor.green, 25),
-      Cost.gel(SlimeColor.green, 40),
-      Cost.bars(SlimeColor.green, 2),
-      Cost.bars(SlimeColor.green, 4),
-      Cost.bars(SlimeColor.blue, 3),
-      Cost.bars(SlimeColor.blue, 6),
-      Cost.bars(SlimeColor.red, 4),
-      Cost.bars(SlimeColor.red, 8),
-      Cost.bars(SlimeColor.purple, 5),
+      Cost.gel(SlimeColor.green, 100),
+      Cost.gel(SlimeColor.green, 200),
+      Cost.gel(SlimeColor.green, 400),
+      Cost.bars(SlimeColor.green, 10),
+      Cost.bars(SlimeColor.green, 20),
+      Cost.bars(SlimeColor.green, 35),
+      Cost.bars(SlimeColor.blue, 10),
+      Cost.bars(SlimeColor.blue, 20),
+      Cost.bars(SlimeColor.blue, 35),
+      Cost.bars(SlimeColor.blue, 50),
+      Cost.bars(SlimeColor.red, 10),
+      Cost.bars(SlimeColor.red, 15),
+      Cost.bars(SlimeColor.red, 25),
+      Cost.bars(SlimeColor.red, 35),
+      Cost.bars(SlimeColor.red, 45),
+      Cost.bars(SlimeColor.purple, 10),
+      Cost.bars(SlimeColor.purple, 15),
+      Cost.bars(SlimeColor.purple, 25),
+      Cost.bars(SlimeColor.purple, 35),
+      Cost.bars(SlimeColor.purple, 45),
     ],
     // Each level unlocks the next colour of bar: blue, red, then purple.
     BlacksmithUpgrade.nextBar: [
-      Cost.bars(SlimeColor.green, 3),
-      Cost.bars(SlimeColor.blue, 5),
-      Cost.bars(SlimeColor.red, 8),
+      Cost.bars(SlimeColor.green, 25),
+      Cost.bars(SlimeColor.blue, 40),
+      Cost.bars(SlimeColor.red, 60),
     ],
     BlacksmithUpgrade.furnaces: [
-      Cost.gel(SlimeColor.blue, 60),
-      Cost.bars(SlimeColor.blue, 6),
-      Cost.bars(SlimeColor.red, 6),
+      Cost.bars(SlimeColor.blue, 50),
+      Cost.bars(SlimeColor.red, 80),
+      Cost.bars(SlimeColor.purple, 120),
     ],
   };
 
   /// How much faster each level of smelting speed makes the furnaces, as a
   /// share of the starting speed.
-  static const double smeltingSpeedStep = 0.2;
+  static const double smeltingSpeedStep = 0.05;
 
   // Hero upgrades, paid with bars.
 
@@ -129,27 +140,27 @@ abstract final class Balance {
   /// 10 % more. Finger damage is a share of the character's damage, and
   /// finger size is added to the finger's reach.
   static const Map<HeroUpgrade, double> heroUpgradeSteps = {
-    HeroUpgrade.damage: 0.1,
-    HeroUpgrade.health: 0.1,
-    HeroUpgrade.gold: 0.1,
-    HeroUpgrade.gel: 0.1,
-    HeroUpgrade.fingerDamage: 0.05,
-    HeroUpgrade.fingerSize: 6,
+    HeroUpgrade.damage: 0.03,
+    HeroUpgrade.health: 0.03,
+    HeroUpgrade.gold: 0.04,
+    HeroUpgrade.gel: 0.04,
+    HeroUpgrade.fingerDamage: 0.02,
+    HeroUpgrade.fingerSize: 3,
   };
 
   /// The bars the first level costs. Each level costs [heroUpgradeCostGrowth]
   /// times more, and every [heroLevelsPerColour] levels the price moves to
   /// the next colour of bar and starts over.
   static const Map<HeroUpgrade, int> heroUpgradeCosts = {
-    HeroUpgrade.damage: 1,
-    HeroUpgrade.health: 1,
-    HeroUpgrade.gold: 2,
-    HeroUpgrade.gel: 2,
-    HeroUpgrade.fingerDamage: 1,
-    HeroUpgrade.fingerSize: 2,
+    HeroUpgrade.damage: 3,
+    HeroUpgrade.health: 3,
+    HeroUpgrade.gold: 4,
+    HeroUpgrade.gel: 4,
+    HeroUpgrade.fingerDamage: 3,
+    HeroUpgrade.fingerSize: 4,
   };
-  static const double heroUpgradeCostGrowth = 1.5;
-  static const int heroLevelsPerColour = 5;
+  static const double heroUpgradeCostGrowth = 1.2;
+  static const int heroLevelsPerColour = 10;
 
   // Gold.
 

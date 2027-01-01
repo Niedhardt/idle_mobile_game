@@ -58,7 +58,10 @@ void main() {
     final smelter = smelterWith(green.gel)
       ..select(SlimeColor.green)
       ..help();
-    expect(smelter.secondsLeft(0), green.seconds - Balance.smeltTapSeconds);
+    expect(
+      smelter.secondsLeft(0),
+      closeTo(green.seconds * (1 - Balance.smeltTapShare), 1e-9),
+    );
   });
 
   test('only green bars are unlocked for now', () {
@@ -69,7 +72,8 @@ void main() {
   });
 
   test('a smelter in a save reads back the same, halfway through a bar', () {
-    final progress = Progress()..gels[SlimeColor.green] = 25;
+    // Enough gel for two bars, and 5 over.
+    final progress = Progress()..gels[SlimeColor.green] = green.gel * 2 + 5;
     progress.smelter
       ..select(SlimeColor.green)
       ..update(green.seconds + 12.5);

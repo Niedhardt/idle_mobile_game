@@ -71,7 +71,7 @@ void main() {
     game.speed = 20;
     for (
       var i = 0;
-      i < 40 && game.progress.smelter.bars[SlimeColor.green] == 0;
+      i < 200 && game.progress.smelter.bars[SlimeColor.green] == 0;
       i++
     ) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -143,8 +143,10 @@ void main() {
     await tapKey(tester, 'buy-hero-damage');
     await tapKey(tester, 'buy-hero-health');
     await tapKey(tester, 'buy-hero-fingerDamage');
-    expect(game.battle.damage, closeTo(damage * 1.1, 1e-9));
-    expect(game.battle.maxHealth, closeTo(health * 1.1, 1e-9));
+    final damageStep = Balance.heroUpgradeSteps[HeroUpgrade.damage]!;
+    final healthStep = Balance.heroUpgradeSteps[HeroUpgrade.health]!;
+    expect(game.battle.damage, closeTo(damage * (1 + damageStep), 1e-9));
+    expect(game.battle.maxHealth, closeTo(health * (1 + healthStep), 1e-9));
     expect(
       game.battle.fingerShare,
       Balance.fingerDamageShare +
