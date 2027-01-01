@@ -60,6 +60,9 @@ class Battle {
   void Function(Enemy enemy, double damage)? onCharacterHit;
   void Function()? onDefeat;
 
+  /// A stage was cleared: every enemy in its wave was defeated.
+  void Function(int level)? onLevelCleared;
+
   double _phaseTimer = Balance.waveDelay;
   double _strikeTimer = 0;
   double _fingerTimer = 0;
@@ -99,6 +102,16 @@ class Battle {
     this.level = level.clamp(1, this.highestLevel);
     this.health = min(health, maxHealth);
     this.auto = auto;
+  }
+
+  /// Starts a new run on [level], with full health and Auto on, such as
+  /// after time away.
+  void startRunAt(int level) {
+    this.level = level.clamp(1, Level.last);
+    highestLevel = this.level;
+    health = maxHealth;
+    auto = true;
+    _leaveFor(this.level);
   }
 
   void update(double dt) {
@@ -183,6 +196,7 @@ class Battle {
   bool get _anyAlive => enemies.any((enemy) => enemy.isAlive);
 
   void _clearLevel() {
+    onLevelCleared?.call(level);
     final next = min(level + 1, Level.last);
     highestLevel = max(highestLevel, next);
     if (auto) {

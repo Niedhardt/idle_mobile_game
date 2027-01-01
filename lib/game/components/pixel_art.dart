@@ -265,3 +265,9 @@ const furnaceArt = PixelArt([
   '.osssssssssssssssssso.',
   '.oooooooooooooooooooo.',
 ]);
+
+const coinPalette = {
+  'o': Color(0xFFA8740A),
+  'y': Color(0xFFF2C230),
+  'l': Color(0xFFFFF1A8),
+};

@@ -21,3 +21,13 @@ String formatTime(double seconds) {
   final whole = seconds.ceil();
   return '${whole ~/ 60}:${(whole % 60).toString().padLeft(2, '0')}';
 }
+
+/// Hours and minutes, rounded down, such as 3h 12m, 45m or 2h.
+String formatDuration(Duration duration) {
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes % 60;
+  if (hours == 0) {
+    return '${minutes}m';
+  }
+  return minutes == 0 ? '${hours}h' : '${hours}h ${minutes}m';
+}
