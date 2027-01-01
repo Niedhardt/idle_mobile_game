@@ -70,6 +70,31 @@ void main() {
       expect(battle.level, 4);
     });
 
+    test('changing stage with the arrows turns Auto off', () {
+      final battle = strongBattle();
+      runUntil(battle, () => battle.level == 3);
+      expect(battle.auto, isTrue);
+      battle.goDown();
+      expect(battle.auto, isFalse);
+
+      // The hero stays on the chosen stage.
+      final waves = <int>[];
+      battle.onEnemiesChanged = () => waves.add(battle.level);
+      runUntil(battle, () => waves.length >= 3);
+      expect(waves.toSet(), {2});
+
+      battle
+        ..auto = true
+        ..goUp();
+      expect(battle.auto, isFalse);
+    });
+
+    test('an arrow that cannot move leaves Auto alone', () {
+      final battle = strongBattle()..goDown();
+      expect(battle.level, 1);
+      expect(battle.auto, isTrue);
+    });
+
     test('down stops at level 1', () {
       final battle = strongBattle()..goDown();
       expect(battle.level, 1);
