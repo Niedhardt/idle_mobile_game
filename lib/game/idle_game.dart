@@ -12,12 +12,13 @@ import 'components/finger_area.dart';
 import 'components/floating_text.dart';
 import 'components/game_button.dart';
 import 'components/health_bar.dart';
-import 'components/meadow.dart';
 import 'components/pixel_art.dart';
 import 'components/monster_component.dart';
+import 'components/stage_background.dart';
 import 'format.dart';
 import 'model/battle.dart';
 import 'model/game_save.dart';
+import 'model/level.dart';
 import 'model/offline.dart';
 import 'model/progress.dart';
 import 'model/slime_color.dart';
@@ -162,7 +163,10 @@ class IdleGame extends FlameGame {
     _playerLevel = progress.playerLevel.level;
 
     await world.addAll([
-      Meadow(size: Vector2(_width, _height)),
+      StageBackground(
+        kind: () => Level(battle.level).kind,
+        size: Vector2(_width, _height),
+      ),
       _barBackground(Rect.fromLTWH(0, 0, _width, _topBar)),
       _barBackground(
         Rect.fromLTWH(0, _bottomBar, _width, _height - _bottomBar),

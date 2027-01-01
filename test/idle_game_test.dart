@@ -6,11 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:idle_mobile_game/game/balance.dart';
 import 'package:idle_mobile_game/game/components/game_button.dart';
 import 'package:idle_mobile_game/game/components/pixel_art.dart';
+import 'package:idle_mobile_game/game/components/stage_background.dart';
 import 'package:idle_mobile_game/game/components/monster_component.dart';
 import 'package:idle_mobile_game/game/idle_game.dart';
 import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/battle.dart';
 import 'package:idle_mobile_game/game/model/game_save.dart';
+import 'package:idle_mobile_game/game/model/monster.dart';
+import 'package:idle_mobile_game/game/model/level.dart';
 import 'package:idle_mobile_game/game/model/player_level.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
@@ -160,6 +163,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('resources-close')));
     await tester.pump(const Duration(milliseconds: 100));
     expect(game.overlays.isActive(ResourcesPopup.id), isFalse);
+  });
+
+  testWidgets('bat stages have a cave background', (tester) async {
+    final game = IdleGame();
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+    final background = game.world.children.whereType<StageBackground>().single;
+    expect(background.kind(), MonsterKind.slime);
+    game.battle.startRunAt(Level.stagesPerKind + 1);
+    await tester.pump();
+    expect(background.kind(), MonsterKind.bat);
   });
 
   testWidgets('tapping the player level shows the stats', (tester) async {
