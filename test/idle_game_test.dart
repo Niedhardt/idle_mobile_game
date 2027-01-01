@@ -35,6 +35,11 @@ void main() {
       gelArt,
       upgradesIconArt,
       blacksmithIconArt,
+      flaskIconArt,
+      circleIconArt,
+      robedCatArt,
+      robedCatBlinkArt,
+      wizardHatArt,
       moreIconArt,
       padlockArt,
     ]) {
@@ -193,8 +198,8 @@ void main() {
     expect(shown('damage'), formatStat(game.battle.damage));
     expect(shown('health'), formatStat(game.battle.maxHealth));
     expect(shown('targets'), '${game.battle.targets}');
-    // The blacksmith's stats wait for it to unlock.
-    expect(find.byKey(const ValueKey('stat-furnaces')), findsNothing);
+    // The transmutationist's stats wait for it to unlock.
+    expect(find.byKey(const ValueKey('stat-circles')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('stats-close')));
     await tester.pump(const Duration(milliseconds: 100));
@@ -211,23 +216,27 @@ void main() {
     expect(formatMultiplier(1.12), 'x1.12');
   });
 
-  testWidgets('the blacksmith button unlocks at its player level', (
+  testWidgets('the transmutationist button unlocks at its player level', (
     tester,
   ) async {
     final game = IdleGame();
     await tester.pumpWidget(IdleGame.widgetFor(game));
     await tester.pump();
-    final blacksmith = game.world.children.whereType<GameButton>().singleWhere(
-      (b) => b.art == blacksmithIconArt,
-    );
-    expect(blacksmith.lockText, 'Lv ${Balance.blacksmithLevel}');
+    GameButton button(PixelArt art) => game.world.children
+        .whereType<GameButton>()
+        .singleWhere((b) => b.art == art);
+    final transmutationist = button(flaskIconArt);
+    final blacksmith = button(blacksmithIconArt);
+    expect(transmutationist.lockText, 'Lv ${Balance.transmutationistLevel}');
 
     var needed = 0;
-    for (var level = 1; level < Balance.blacksmithLevel; level++) {
+    for (var level = 1; level < Balance.transmutationistLevel; level++) {
       needed += PlayerLevel.neededFor(level);
     }
     game.progress.experience = needed;
-    expect(blacksmith.lockText, isNull);
+    expect(transmutationist.lockText, isNull);
+    // The blacksmith comes later.
+    expect(blacksmith.lockText, isNotNull);
   });
 
   testWidgets('the speed button makes the battle run faster', (tester) async {

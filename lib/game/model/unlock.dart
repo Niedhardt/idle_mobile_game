@@ -1,8 +1,8 @@
 import '../balance.dart';
 
-/// Something new that opens at a player level, such as the blacksmith.
+/// Something new that opens at a player level, such as the transmutationist.
 enum Unlock {
-  blacksmith(Balance.blacksmithLevel);
+  transmutationist(Balance.transmutationistLevel);
 
   const Unlock(this.playerLevel);
 

@@ -31,12 +31,18 @@ void main() {
     expect(level.needed, PlayerLevel.neededFor(2));
   });
 
-  test('reaching the blacksmith takes the sum of the levels before it', () {
-    var total = 0;
-    for (var level = 1; level < Balance.blacksmithLevel; level++) {
-      total += PlayerLevel.neededFor(level);
-    }
-    expect(PlayerLevel.of(total).level, Balance.blacksmithLevel);
-    expect(PlayerLevel.of(total - 1).level, Balance.blacksmithLevel - 1);
-  });
+  test(
+    'reaching the transmutationist takes the sum of the levels before it',
+    () {
+      var total = 0;
+      for (var level = 1; level < Balance.transmutationistLevel; level++) {
+        total += PlayerLevel.neededFor(level);
+      }
+      expect(PlayerLevel.of(total).level, Balance.transmutationistLevel);
+      expect(
+        PlayerLevel.of(total - 1).level,
+        Balance.transmutationistLevel - 1,
+      );
+    },
+  );
 }

@@ -9,7 +9,7 @@ import 'package:idle_mobile_game/game/model/player_level.dart';
 import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/model/unlock.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
-import 'package:idle_mobile_game/game/ui/blacksmith_view.dart';
+import 'package:idle_mobile_game/game/ui/transmutationist_view.dart';
 import 'package:idle_mobile_game/game/ui/popup.dart';
 import 'package:idle_mobile_game/game/ui/resources_popup.dart';
 import 'package:idle_mobile_game/game/ui/unlock_popup.dart';
@@ -18,27 +18,27 @@ import 'package:idle_mobile_game/game/ui/welcome_back_popup.dart';
 void main() {
   final green = Balance.bars[SlimeColor.green]!;
 
-  /// Gives the experience to reach the blacksmith's player level.
-  void reachBlacksmith(IdleGame game) {
-    for (var level = 1; level < Balance.blacksmithLevel; level++) {
+  /// Gives the experience to reach the transmutationist's player level.
+  void reachTransmutationist(IdleGame game) {
+    for (var level = 1; level < Balance.transmutationistLevel; level++) {
       game.progress.experience += PlayerLevel.neededFor(level);
     }
   }
 
-  /// A game where the blacksmith was just unlocked, and Go in the unlock
+  /// A game where the transmutationist was just unlocked, and Go in the unlock
   /// popup opened it.
-  Future<IdleGame> openBlacksmith(WidgetTester tester) async {
+  Future<IdleGame> openTransmutationist(WidgetTester tester) async {
     final game = IdleGame(testingTools: false);
     await tester.pumpWidget(IdleGame.widgetFor(game));
     await tester.pump();
-    reachBlacksmith(game);
+    reachTransmutationist(game);
     await tester.pump(const Duration(milliseconds: 100));
     expect(game.overlays.isActive(UnlockPopup.id), isTrue);
-    expect(game.shownUnlock, Unlock.blacksmith);
+    expect(game.shownUnlock, Unlock.transmutationist);
     await tester.tap(find.byKey(const ValueKey('unlock-go')));
     await tester.pump(const Duration(milliseconds: 100));
     expect(game.overlays.isActive(UnlockPopup.id), isFalse);
-    expect(game.overlays.isActive(BlacksmithView.id), isTrue);
+    expect(game.overlays.isActive(TransmutationistView.id), isTrue);
     return game;
   }
 
@@ -56,21 +56,21 @@ void main() {
     final game = IdleGame(testingTools: false);
     await tester.pumpWidget(IdleGame.widgetFor(game));
     await tester.pump();
-    reachBlacksmith(game);
+    reachTransmutationist(game);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.byKey(const ValueKey('unlock-later')));
     await tester.pump(const Duration(milliseconds: 100));
     expect(game.overlays.isActive(UnlockPopup.id), isFalse);
-    expect(game.overlays.isActive(BlacksmithView.id), isFalse);
+    expect(game.overlays.isActive(TransmutationistView.id), isFalse);
     expect(game.shownUnlock, isNull);
 
     final button = game.world.children.whereType<GameButton>().singleWhere(
-      (b) => b.art == blacksmithIconArt,
+      (b) => b.art == flaskIconArt,
     );
     final screen = game.camera.localToGlobal(button.absoluteCenter);
     await tester.tapAt(Offset(screen.x, screen.y));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(game.overlays.isActive(BlacksmithView.id), isTrue);
+    expect(game.overlays.isActive(TransmutationistView.id), isTrue);
   });
 
   testWidgets('an unlock while away shows after the welcome back popup', (
@@ -80,7 +80,7 @@ void main() {
     await tester.pumpWidget(IdleGame.widgetFor(game));
     await tester.pump();
     game.catchUp(const Duration(hours: 1));
-    reachBlacksmith(game);
+    reachTransmutationist(game);
     await tester.pump(const Duration(milliseconds: 100));
     expect(game.overlays.isActive(WelcomeBackPopup.id), isTrue);
     expect(game.overlays.isActive(UnlockPopup.id), isFalse);
@@ -92,109 +92,113 @@ void main() {
   });
 
   test('unlocks open once, at their player level', () {
-    expect(Unlock.between(1, Balance.blacksmithLevel - 1), isEmpty);
-    expect(Unlock.between(1, Balance.blacksmithLevel), [Unlock.blacksmith]);
-    expect(Unlock.between(Balance.blacksmithLevel, 20), isEmpty);
+    expect(Unlock.between(1, Balance.transmutationistLevel - 1), isEmpty);
+    expect(Unlock.between(1, Balance.transmutationistLevel), [
+      Unlock.transmutationist,
+    ]);
+    expect(Unlock.between(Balance.transmutationistLevel, 20), isEmpty);
   });
 
-  testWidgets('the blacksmith smelts the bar the player picks', (tester) async {
-    final game = await openBlacksmith(tester);
-    final smelter = game.progress.smelter;
-    expect(textOf(tester, 'furnace-status'), 'Pick a bar to smelt');
+  testWidgets('the transmutationist transmutes the bar the player picks', (
+    tester,
+  ) async {
+    final game = await openTransmutationist(tester);
+    final transmuter = game.progress.transmuter;
+    expect(textOf(tester, 'circle-status'), 'Pick a bar to transmute');
 
     game.progress.materials[GameMaterial.greenGel] =
         green.materials[GameMaterial.greenGel]!;
-    await tapKey(tester, 'smelt-green');
-    expect(smelter.selected, SlimeColor.green);
-    expect(smelter.isSmelting(0), isTrue);
-    expect(textOf(tester, 'furnace-status'), startsWith('Green bar'));
+    await tapKey(tester, 'transmute-green');
+    expect(transmuter.selected, SlimeColor.green);
+    expect(transmuter.isTransmuting(0), isTrue);
+    expect(textOf(tester, 'circle-status'), startsWith('Green bar'));
 
-    // Tapping the furnace helps a little.
-    final before = smelter.secondsLeft(0)!;
-    await tapKey(tester, 'furnace');
-    expect(smelter.secondsLeft(0)!, lessThan(before - 0.4));
+    // Tapping the circle helps a little.
+    final before = transmuter.secondsLeft(0)!;
+    await tapKey(tester, 'circle');
+    expect(transmuter.secondsLeft(0)!, lessThan(before - 0.4));
 
     // Bars that are locked cannot be picked.
-    await tapKey(tester, 'smelt-blue');
-    expect(smelter.selected, SlimeColor.green);
+    await tapKey(tester, 'transmute-blue');
+    expect(transmuter.selected, SlimeColor.green);
   });
 
-  testWidgets('smelting keeps going in the battle', (tester) async {
-    final game = await openBlacksmith(tester);
+  testWidgets('transmuting keeps going in the battle', (tester) async {
+    final game = await openTransmutationist(tester);
     game.progress.materials[GameMaterial.greenGel] =
         green.materials[GameMaterial.greenGel]!;
-    await tapKey(tester, 'smelt-green');
-    await tapKey(tester, 'blacksmith-back');
-    expect(game.overlays.isActive(BlacksmithView.id), isFalse);
+    await tapKey(tester, 'transmute-green');
+    await tapKey(tester, 'transmutationist-back');
+    expect(game.overlays.isActive(TransmutationistView.id), isFalse);
 
     game.speed = 20;
     for (
       var i = 0;
-      i < 200 && game.progress.smelter.bars[SlimeColor.green] == 0;
+      i < 200 && game.progress.transmuter.bars[SlimeColor.green] == 0;
       i++
     ) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    expect(game.progress.smelter.bars[SlimeColor.green], 1);
+    expect(game.progress.transmuter.bars[SlimeColor.green], 1);
   });
 
-  testWidgets('the resources popup in the blacksmith shows the bars', (
+  testWidgets('the resources popup in the transmutationist shows the bars', (
     tester,
   ) async {
-    final game = await openBlacksmith(tester);
-    game.progress.smelter.bars[SlimeColor.green] = 3;
-    await tapKey(tester, 'blacksmith-resources');
+    final game = await openTransmutationist(tester);
+    game.progress.transmuter.bars[SlimeColor.green] = 3;
+    await tapKey(tester, 'transmutationist-resources');
     await tester.pump(const Duration(milliseconds: 300));
-    expect(game.overlays.isActive(ResourcesPopup.blacksmithId), isTrue);
+    expect(game.overlays.isActive(ResourcesPopup.transmutationistId), isTrue);
     expect(textOf(tester, 'bar-green'), '3');
 
-    await tapKey(tester, '${ResourcesPopup.blacksmithId}-close');
-    expect(game.overlays.isActive(ResourcesPopup.blacksmithId), isFalse);
-    expect(game.overlays.isActive(BlacksmithView.id), isTrue);
+    await tapKey(tester, '${ResourcesPopup.transmutationistId}-close');
+    expect(game.overlays.isActive(ResourcesPopup.transmutationistId), isFalse);
+    expect(game.overlays.isActive(TransmutationistView.id), isTrue);
   });
 
   testWidgets('the icon buttons switch between the views', (tester) async {
-    await openBlacksmith(tester);
-    expect(find.byKey(const ValueKey('smelt-green')), findsOneWidget);
-    await tapKey(tester, 'tab-blacksmith');
-    expect(find.byKey(const ValueKey('smelt-green')), findsNothing);
-    expect(find.text('Blacksmith upgrades'), findsOneWidget);
+    await openTransmutationist(tester);
+    expect(find.byKey(const ValueKey('transmute-green')), findsOneWidget);
+    await tapKey(tester, 'tab-upgrades');
+    expect(find.byKey(const ValueKey('transmute-green')), findsNothing);
+    expect(find.text('Transmutationist upgrades'), findsOneWidget);
     await tapKey(tester, 'tab-hero');
     expect(find.text('Hero upgrades'), findsOneWidget);
-    await tapKey(tester, 'tab-smelting');
-    expect(find.byKey(const ValueKey('smelt-green')), findsOneWidget);
+    await tapKey(tester, 'tab-transmuting');
+    expect(find.byKey(const ValueKey('transmute-green')), findsOneWidget);
   });
 
-  testWidgets('blacksmith upgrades are bought with gel and bars', (
+  testWidgets('transmutationist upgrades are bought with materials and bars', (
     tester,
   ) async {
-    final game = await openBlacksmith(tester);
+    final game = await openTransmutationist(tester);
     final progress = game.progress;
-    await tapKey(tester, 'tab-blacksmith');
+    await tapKey(tester, 'tab-upgrades');
 
     // A disabled button does nothing.
-    await tapKey(tester, 'buy-blacksmith-smeltingSpeed');
-    expect(progress.blacksmithLevelOf(BlacksmithUpgrade.smeltingSpeed), 0);
+    await tapKey(tester, 'buy-transmute-transmutingSpeed');
+    expect(progress.transmuteLevelOf(TransmuteUpgrade.transmutingSpeed), 0);
 
     progress.materials[GameMaterial.greenGel] = 1000;
-    progress.smelter.bars[SlimeColor.green] = 100;
+    progress.transmuter.bars[SlimeColor.green] = 100;
     await tester.pump(const Duration(milliseconds: 100));
-    await tapKey(tester, 'buy-blacksmith-smeltingSpeed');
-    expect(progress.blacksmithLevelOf(BlacksmithUpgrade.smeltingSpeed), 1);
-    await tapKey(tester, 'buy-blacksmith-nextBar');
-    expect(progress.smelter.isUnlocked(SlimeColor.blue), isTrue);
+    await tapKey(tester, 'buy-transmute-transmutingSpeed');
+    expect(progress.transmuteLevelOf(TransmuteUpgrade.transmutingSpeed), 1);
+    await tapKey(tester, 'buy-transmute-nextBar');
+    expect(progress.transmuter.isUnlocked(SlimeColor.blue), isTrue);
 
-    // Blue bars can now be smelted.
-    await tapKey(tester, 'tab-smelting');
+    // Blue bars can now be transmuted.
+    await tapKey(tester, 'tab-transmuting');
     progress.materials[GameMaterial.blueGel] = 100;
-    await tapKey(tester, 'smelt-blue');
-    expect(progress.smelter.selected, SlimeColor.blue);
+    await tapKey(tester, 'transmute-blue');
+    expect(progress.transmuter.selected, SlimeColor.blue);
   });
 
   testWidgets('hero upgrades make the battle stronger', (tester) async {
-    final game = await openBlacksmith(tester);
+    final game = await openTransmutationist(tester);
     await tapKey(tester, 'tab-hero');
-    game.progress.smelter.bars[SlimeColor.green] = 100;
+    game.progress.transmuter.bars[SlimeColor.green] = 100;
     await tester.pump(const Duration(milliseconds: 100));
     final damage = game.battle.damage;
     final health = game.battle.maxHealth;
@@ -211,7 +215,7 @@ void main() {
       Balance.fingerDamageShare +
           Balance.heroUpgradeSteps[HeroUpgrade.fingerDamage]!,
     );
-    expect(game.progress.smelter.bars[SlimeColor.green], lessThan(100));
+    expect(game.progress.transmuter.bars[SlimeColor.green], lessThan(100));
   });
 
   testWidgets('the battle resources popup has no bars', (tester) async {

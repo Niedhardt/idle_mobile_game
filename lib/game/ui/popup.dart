@@ -179,7 +179,7 @@ class PixelButton extends StatefulWidget {
   final double width;
   final VoidCallback? onTap;
 
-  /// Shown in the highlight colour, such as the bar being smelted.
+  /// Shown in the highlight colour, such as the bar being transmuted.
   final bool highlighted;
 
   @override

@@ -82,15 +82,15 @@ void main() {
     expect(report.experience, greaterThan(hour.experience * 5));
   });
 
-  test('the furnaces smelt at half speed while away', () {
+  test('the circles transmute at half speed while away', () {
     final (progress, battle) = newGame();
     progress.materials[GameMaterial.greenGel] = 1000;
-    progress.smelter.select(SlimeColor.green);
+    progress.transmuter.select(SlimeColor.green);
     final report = away(progress, battle, const Duration(hours: 2))!;
-    // 1 hour of smelting.
+    // 1 hour of transmuting.
     final bars = (3600 / Balance.bars[SlimeColor.green]!.seconds).floor();
     expect(report.bars[SlimeColor.green], bars);
-    expect(progress.smelter.bars[SlimeColor.green], bars);
+    expect(progress.transmuter.bars[SlimeColor.green], bars);
   });
 
   test('the hero ends on the highest stage it cleared, with full health', () {

@@ -29,7 +29,7 @@ class OfflineReport {
 
   final int gold;
 
-  /// Materials earned in the battle. The furnaces may have used some.
+  /// Materials earned in the battle. The circles may have used some.
   final Map<GameMaterial, int> materials;
   final Map<SlimeColor, int> bars;
   final int experience;
@@ -40,7 +40,7 @@ class OfflineReport {
 }
 
 /// Plays the time away at [Balance.offlineSpeed]: the battle with no finger,
-/// and the furnaces. Adds what was earned to [progress] and starts a new run
+/// and the circles. Adds what was earned to [progress] and starts a new run
 /// in [battle]. With Auto on, the hero moves up and ends on the highest stage
 /// that was cleared. With Auto off, it stays on the chosen stage, unless it
 /// was defeated there. Returns null when the time away is too short to count.
@@ -58,7 +58,7 @@ OfflineReport? playOffline({
 
   final gold = progress.gold;
   final materials = Map.of(progress.materials);
-  final bars = Map.of(progress.smelter.bars);
+  final bars = Map.of(progress.transmuter.bars);
   final experience = progress.experience;
   final levelBefore = progress.playerLevel.level;
   final stageBefore = battle.level;
@@ -110,8 +110,8 @@ OfflineReport? playOffline({
     for (final material in GameMaterial.values)
       material: progress.materials[material]! - materials[material]!,
   };
-  // The furnaces use the materials that were there and those earned.
-  progress.smelter.update(seconds);
+  // The circles use the materials that were there and those earned.
+  progress.transmuter.update(seconds);
 
   if (!autoBefore && !defeated) {
     // The player chose this stage, for example to farm its material.
@@ -132,7 +132,7 @@ OfflineReport? playOffline({
     materials: materialsEarned,
     bars: {
       for (final color in SlimeColor.values)
-        color: progress.smelter.bars[color]! - bars[color]!,
+        color: progress.transmuter.bars[color]! - bars[color]!,
     },
     experience: progress.experience - experience,
     stageBefore: stageBefore,

@@ -4,51 +4,53 @@ import '../balance.dart';
 import 'game_material.dart';
 import 'slime_color.dart';
 
-/// The blacksmith's furnaces. They smelt materials into bars, one bar after
+/// The transmutationist's circles. They transmute materials into bars, one bar
+/// after
 /// another, while there are materials. They keep going while the
 /// player is in the battle.
-class Smelter {
-  Smelter({
+class Transmuter {
+  Transmuter({
     required this.materials,
-    int furnaces = Balance.startingFurnaces,
+    int circles = Balance.startingCircles,
     this.unlockedBars = 1,
-  }) : _furnaces = List.filled(furnaces, null, growable: true);
+  }) : _circles = List.filled(circles, null, growable: true);
 
   /// Reads a save. [materials] is where the materials are taken from.
-  factory Smelter.fromJson(
+  factory Transmuter.fromJson(
     Map<String, dynamic> json, {
     required Map<GameMaterial, int> materials,
-    int furnaces = Balance.startingFurnaces,
+    int circles = Balance.startingCircles,
     int unlockedBars = 1,
   }) {
-    final smelter = Smelter(
+    final transmuter = Transmuter(
       materials: materials,
-      furnaces: furnaces,
+      circles: circles,
       unlockedBars: unlockedBars,
     );
     final bars = json['bars'];
     for (final color in SlimeColor.values) {
       final count = bars is Map ? bars[color.name] : null;
-      smelter.bars[color] = count is int ? max(0, count) : 0;
+      transmuter.bars[color] = count is int ? max(0, count) : 0;
     }
     final selected = json['selected'];
-    smelter._selected = SlimeColor.values
-        .where((c) => c.name == selected && smelter.isUnlocked(c))
+    transmuter._selected = SlimeColor.values
+        .where((c) => c.name == selected && transmuter.isUnlocked(c))
         .firstOrNull;
-    final saved = json['furnaces'];
-    if (saved is List && smelter._selected != null) {
-      final time = Balance.bars[smelter._selected]!.seconds;
+    // Called furnaces before version 8.
+    final saved = json['circles'] ?? json['furnaces'];
+    if (saved is List && transmuter._selected != null) {
+      final time = Balance.bars[transmuter._selected]!.seconds;
       for (final (i, elapsed) in saved.indexed) {
-        // A furnace with a number has a bar in it, and its materials are paid.
-        if (i < smelter._furnaces.length && elapsed is num) {
-          smelter._furnaces[i] = elapsed.toDouble().clamp(0, time);
+        // A circle with a number has a bar in it, and its materials are paid.
+        if (i < transmuter._circles.length && elapsed is num) {
+          transmuter._circles[i] = elapsed.toDouble().clamp(0, time);
         }
       }
     }
-    return smelter;
+    return transmuter;
   }
 
-  /// Shared with the player's progress, so smelting uses up the same
+  /// Shared with the player's progress, so transmuting uses up the same
   /// materials.
   final Map<GameMaterial, int> materials;
 
@@ -57,15 +59,15 @@ class Smelter {
     for (final color in SlimeColor.values) color: 0,
   };
 
-  /// Seconds each furnace has smelted its current bar, or null when it is
+  /// Seconds each circle has transmuted its current bar, or null when it is
   /// empty.
   /// The time is counted in bar seconds, which pass faster with [speed].
-  final List<double?> _furnaces;
+  final List<double?> _circles;
 
-  /// How many colours of bar can be smelted, starting with green.
+  /// How many colours of bar can be transmuted, starting with green.
   int unlockedBars;
 
-  /// How many times faster than at the start the furnaces smelt.
+  /// How many times faster than at the start the circles transmute.
   double speed = 1;
 
   SlimeColor? _selected;
@@ -76,36 +78,36 @@ class Smelter {
   Map<String, dynamic> toJson() => {
     'bars': {for (final c in SlimeColor.values) c.name: bars[c]},
     'selected': _selected?.name,
-    'furnaces': _furnaces,
+    'circles': _circles,
   };
 
-  /// The bar being smelted, or null before the player picks one.
+  /// The bar being transmuted, or null before the player picks one.
   SlimeColor? get selected => _selected;
 
-  int get furnaceCount => _furnaces.length;
+  int get circleCount => _circles.length;
 
-  /// Adds empty furnaces. Furnaces are never taken away.
-  set furnaceCount(int count) {
-    while (_furnaces.length < count) {
-      _furnaces.add(null);
+  /// Adds empty circles. Circles are never taken away.
+  set circleCount(int count) {
+    while (_circles.length < count) {
+      _circles.add(null);
     }
     _fill();
   }
 
   bool isUnlocked(SlimeColor color) => color.index < unlockedBars;
 
-  /// Whether furnace [i] has a bar in it.
-  bool isSmelting(int i) => _furnaces[i] != null;
+  /// Whether circle [i] has a bar in it.
+  bool isTransmuting(int i) => _circles[i] != null;
 
-  /// How far along furnace [i]'s bar is, from 0 to 1.
+  /// How far along circle [i]'s bar is, from 0 to 1.
   double fractionOf(int i) {
-    final elapsed = _furnaces[i];
+    final elapsed = _circles[i];
     return elapsed == null ? 0 : elapsed / Balance.bars[_selected]!.seconds;
   }
 
-  /// Seconds until furnace [i]'s bar is done, or null when it is empty.
+  /// Seconds until circle [i]'s bar is done, or null when it is empty.
   double? secondsLeft(int i) {
-    final elapsed = _furnaces[i];
+    final elapsed = _circles[i];
     return elapsed == null
         ? null
         : (Balance.bars[_selected]!.seconds - elapsed) / speed;
@@ -131,21 +133,21 @@ class Smelter {
       return;
     }
     final previous = _selected;
-    for (var i = 0; i < _furnaces.length; i++) {
-      if (_furnaces[i] != null) {
+    for (var i = 0; i < _circles.length; i++) {
+      if (_circles[i] != null) {
         _addMaterials(previous!, 1);
-        _furnaces[i] = null;
+        _circles[i] = null;
       }
     }
     _selected = color;
     _fill();
   }
 
-  /// Tapping the furnace. Takes a small share of a bar's time off every bar.
+  /// Tapping the circle. Takes a small share of a bar's time off every bar.
   void help() {
     final color = _selected;
     if (color != null) {
-      update(Balance.smeltTapShare * Balance.bars[color]!.seconds / speed);
+      update(Balance.transmuteTapShare * Balance.bars[color]!.seconds / speed);
     }
   }
 
@@ -156,40 +158,40 @@ class Smelter {
     }
     final time = Balance.bars[color]!.seconds;
     _fill();
-    for (var i = 0; i < _furnaces.length; i++) {
+    for (var i = 0; i < _circles.length; i++) {
       var left = dt * speed;
       // A long update can finish several bars in a row.
-      while (_furnaces[i] != null && left > 0) {
-        final elapsed = _furnaces[i]!;
+      while (_circles[i] != null && left > 0) {
+        final elapsed = _circles[i]!;
         final step = min(left, time - elapsed);
         left -= step;
         if (elapsed + step >= time) {
-          _furnaces[i] = null;
+          _circles[i] = null;
           bars[color] = bars[color]! + 1;
           onBarDone?.call(color);
           _fillOne(i, color);
         } else {
-          _furnaces[i] = elapsed + step;
+          _circles[i] = elapsed + step;
         }
       }
     }
   }
 
-  /// Puts a bar into every empty furnace, while there are materials.
+  /// Puts a bar into every empty circle, while there are materials.
   void _fill() {
     final color = _selected;
     if (color == null) {
       return;
     }
-    for (var i = 0; i < _furnaces.length; i++) {
+    for (var i = 0; i < _circles.length; i++) {
       _fillOne(i, color);
     }
   }
 
   void _fillOne(int i, SlimeColor color) {
-    if (_furnaces[i] == null && canAfford(color)) {
+    if (_circles[i] == null && canAfford(color)) {
       _addMaterials(color, -1);
-      _furnaces[i] = 0;
+      _circles[i] = 0;
     }
   }
 }

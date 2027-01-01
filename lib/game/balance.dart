@@ -111,12 +111,12 @@ abstract final class Balance {
   /// Each player level needs this many times more experience than the last.
   static const double levelExperienceGrowth = 1.5;
 
-  /// The player level that unlocks the blacksmith.
-  static const int blacksmithLevel = 5;
+  /// The player level that unlocks the transmutationist.
+  static const int transmutationistLevel = 5;
 
-  // Blacksmith.
+  // Transmutationist.
 
-  /// The materials one bar of each colour is smelted from, and how
+  /// The materials one bar of each colour is transmuted from, and how
   /// long it takes.
   static const Map<SlimeColor, BarStats> bars = {
     SlimeColor.green: BarStats(
@@ -138,18 +138,18 @@ abstract final class Balance {
     ),
   };
 
-  /// Furnaces the blacksmith starts with.
-  static const int startingFurnaces = 1;
+  /// Circles the transmutationist starts with.
+  static const int startingCircles = 1;
 
-  /// How much one tap on the furnace takes off the bars, as a share of a
+  /// How much one tap on the circle takes off the bars, as a share of a
   /// bar's time.
-  static const double smeltTapShare = 0.005;
+  static const double transmuteTapShare = 0.005;
 
-  /// The price of each level of the blacksmith's upgrades. The number of
+  /// The price of each level of the transmutationist's upgrades. The number of
   /// prices is the highest level. The first levels cost materials, later ones
   /// bars.
-  static const Map<BlacksmithUpgrade, List<Cost>> blacksmithUpgrades = {
-    BlacksmithUpgrade.smeltingSpeed: [
+  static const Map<TransmuteUpgrade, List<Cost>> transmuteUpgrades = {
+    TransmuteUpgrade.transmutingSpeed: [
       Cost.material(GameMaterial.greenGel, 100),
       Cost.material(GameMaterial.greenGel, 200),
       Cost.material(GameMaterial.greenGel, 400),
@@ -172,21 +172,21 @@ abstract final class Balance {
       Cost.bars(SlimeColor.purple, 45),
     ],
     // Each level unlocks the next colour of bar: blue, red, then purple.
-    BlacksmithUpgrade.nextBar: [
+    TransmuteUpgrade.nextBar: [
       Cost.bars(SlimeColor.green, 25),
       Cost.bars(SlimeColor.blue, 40),
       Cost.bars(SlimeColor.red, 60),
     ],
-    BlacksmithUpgrade.furnaces: [
+    TransmuteUpgrade.circles: [
       Cost.bars(SlimeColor.blue, 50),
       Cost.bars(SlimeColor.red, 80),
       Cost.bars(SlimeColor.purple, 120),
     ],
   };
 
-  /// How much faster each level of smelting speed makes the furnaces, as a
+  /// How much faster each level of transmuting speed makes the circles, as a
   /// share of the starting speed.
-  static const double smeltingSpeedStep = 0.05;
+  static const double transmutingSpeedStep = 0.05;
 
   // Hero upgrades, paid with bars.
 

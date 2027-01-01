@@ -32,6 +32,10 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
     A new kind needs its monsters, materials, stats in `balance.dart`, art in
     `pixel_art.dart` and drawing in `components/monster_component.dart`.
   - `components/`: how things are drawn. Pixel art is text in `pixel_art.dart`.
+  - `model/transmuter.dart` and `ui/transmutationist_view.dart`: the
+    transmutationist, which turns materials into bars. It was called the
+    blacksmith, with smelting and furnaces, before save version 8; old saves
+    still load. The blacksmith button is locked until it is designed.
   - `ui/`: popups, built as Flutter widgets and shown as Flame overlays. They
     are registered in `IdleGame.widgetFor`. Menus with many options go here,
     not on the main screen.

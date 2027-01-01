@@ -1,7 +1,7 @@
 import 'monster.dart';
 import 'slime_color.dart';
 
-/// What monsters drop for the blacksmith. Each kind of monster drops its
+/// What monsters drop for the transmutationist. Each kind of monster drops its
 /// own material: gel from slimes and wings from bats.
 enum GameMaterial {
   greenGel(MonsterKind.slime, SlimeColor.green),

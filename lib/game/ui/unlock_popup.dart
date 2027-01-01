@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../components/pixel_art.dart';
 import '../idle_game.dart';
 import '../model/unlock.dart';
-import 'blacksmith_view.dart';
+import 'transmutationist_view.dart';
 import 'popup.dart';
 
 /// Tells the player that something new opened, with a button that takes them
@@ -65,12 +65,12 @@ typedef UnlockInfo = ({
 });
 
 const Map<Unlock, UnlockInfo> unlockInfo = {
-  Unlock.blacksmith: (
-    name: 'Blacksmith',
+  Unlock.transmutationist: (
+    name: 'Transmutationist',
     description:
-        'Smelt materials into bars, and spend the bars on upgrades for the '
-        'blacksmith and the hero.',
-    art: blacksmithIconArt,
-    overlay: BlacksmithView.id,
+        'Transmute materials into bars, and spend the bars on upgrades for '
+        'the transmutationist and the hero.',
+    art: flaskIconArt,
+    overlay: TransmutationistView.id,
   ),
 };

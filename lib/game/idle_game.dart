@@ -25,7 +25,7 @@ import 'model/slime_color.dart';
 import 'model/unlock.dart';
 import 'model/upgrade.dart';
 import 'save_store.dart';
-import 'ui/blacksmith_view.dart';
+import 'ui/transmutationist_view.dart';
 import 'ui/resources_popup.dart';
 import 'ui/stats_popup.dart';
 import 'ui/unlock_popup.dart';
@@ -64,8 +64,9 @@ class IdleGame extends FlameGame {
       StatsPopup.id: (context, game) => StatsPopup(game: game),
       UnlockPopup.id: (context, game) => UnlockPopup(game: game),
       WelcomeBackPopup.id: (context, game) => WelcomeBackPopup(game: game),
-      BlacksmithView.id: (context, game) => BlacksmithView(game: game),
-      ResourcesPopup.blacksmithId: (context, game) =>
+      TransmutationistView.id: (context, game) =>
+          TransmutationistView(game: game),
+      ResourcesPopup.transmutationistId: (context, game) =>
           ResourcesPopup(game: game, withBars: true),
     },
   );
@@ -159,7 +160,7 @@ class IdleGame extends FlameGame {
     _goldText = _text(16, Vector2(34, _topBar / 2), anchor: Anchor.centerLeft);
     _playerLevelText = _text(14, Vector2(_width / 2, 11));
     const barMiddle = (_bottomBar + _height) / 2;
-    _stageText = _text(14, Vector2(80, barMiddle));
+    _stageText = _text(13, Vector2(63, barMiddle));
     _playerLevel = progress.playerLevel.level;
 
     await world.addAll([
@@ -232,8 +233,8 @@ class IdleGame extends FlameGame {
       // The bottom bar: stage down, stage, stage up, Auto, and the menus.
       GameButton(
         icon: ButtonIcon.down,
-        position: Vector2(6, barMiddle),
-        size: Vector2(34, 32),
+        position: Vector2(4, barMiddle),
+        size: Vector2(30, 32),
         anchor: Anchor.centerLeft,
         enabled: () => battle.canGoDown,
         onPressed: battle.goDown,
@@ -241,17 +242,17 @@ class IdleGame extends FlameGame {
       _stageText,
       GameButton(
         icon: ButtonIcon.up,
-        position: Vector2(120, barMiddle),
-        size: Vector2(34, 32),
+        position: Vector2(92, barMiddle),
+        size: Vector2(30, 32),
         anchor: Anchor.centerLeft,
         enabled: () => battle.canGoUp,
         onPressed: battle.goUp,
       ),
       GameButton(
         label: () => 'Auto',
-        fontSize: 13,
-        position: Vector2(160, barMiddle),
-        size: Vector2(50, 32),
+        fontSize: 12,
+        position: Vector2(126, barMiddle),
+        size: Vector2(46, 32),
         anchor: Anchor.centerLeft,
         highlighted: () => battle.auto,
         enabled: () => battle.phase != BattlePhase.defeated,
@@ -259,7 +260,7 @@ class IdleGame extends FlameGame {
       ),
       GameButton(
         art: upgradesIconArt,
-        position: Vector2(220, barMiddle),
+        position: Vector2(176, barMiddle),
         size: Vector2(42, 32),
         anchor: Anchor.centerLeft,
         // Stands out when there is something to buy.
@@ -267,19 +268,30 @@ class IdleGame extends FlameGame {
         onPressed: () => overlays.add(UpgradesPopup.id),
       ),
       GameButton(
-        art: blacksmithIconArt,
-        position: Vector2(266, barMiddle),
+        art: flaskIconArt,
+        position: Vector2(222, barMiddle),
         size: Vector2(42, 32),
         anchor: Anchor.centerLeft,
-        locked: () => progress.playerLevel.level < Balance.blacksmithLevel
-            ? 'Lv ${Balance.blacksmithLevel}'
+        locked: () => progress.playerLevel.level < Balance.transmutationistLevel
+            ? 'Lv ${Balance.transmutationistLevel}'
             : null,
-        onLocked: () => _notice('Unlocks at Lv ${Balance.blacksmithLevel}'),
-        onPressed: () => overlays.add(BlacksmithView.id),
+        onLocked: () =>
+            _notice('Unlocks at Lv ${Balance.transmutationistLevel}'),
+        onPressed: () => overlays.add(TransmutationistView.id),
+      ),
+      GameButton(
+        art: blacksmithIconArt,
+        position: Vector2(268, barMiddle),
+        size: Vector2(42, 32),
+        anchor: Anchor.centerLeft,
+        // The blacksmith will use the bars. It is not designed yet.
+        locked: () => '',
+        onLocked: () => _notice('The blacksmith comes later'),
+        onPressed: () {},
       ),
       GameButton(
         art: moreIconArt,
-        position: Vector2(312, barMiddle),
+        position: Vector2(314, barMiddle),
         size: Vector2(42, 32),
         anchor: Anchor.centerLeft,
         // Holds later sub-games. None are planned yet.
@@ -336,8 +348,8 @@ class IdleGame extends FlameGame {
     }
     final step = min(dt, _maxFrame) * speed;
     battle.update(step);
-    // The furnaces keep going while the player is in the battle.
-    progress.smelter.update(step);
+    // The circles keep going while the player is in the battle.
+    progress.transmuter.update(step);
     _checkPlayerLevel();
     _stageText.text = 'Stage ${battle.level}';
     _playerLevelText.text = 'Lv ${progress.playerLevel.level}';
@@ -432,7 +444,7 @@ class IdleGame extends FlameGame {
   }
 
   /// Closes the unlock popup and the other popups, and opens [overlay], such
-  /// as the blacksmith.
+  /// as the transmutationist.
   void goToUnlock(String overlay) {
     overlays.removeAll([UpgradesPopup.id, ResourcesPopup.id, StatsPopup.id]);
     closeUnlock();

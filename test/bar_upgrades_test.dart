@@ -16,14 +16,14 @@ void main() {
       progress.materials[material] = 1 << 20;
     }
     for (final color in SlimeColor.values) {
-      progress.smelter.bars[color] = 1 << 20;
+      progress.transmuter.bars[color] = 1 << 20;
     }
     return progress;
   }
 
-  group('blacksmith upgrades', () {
+  group('transmutationist upgrades', () {
     test('the first levels cost materials, later levels cost bars', () {
-      for (final costs in Balance.blacksmithUpgrades.values) {
+      for (final costs in Balance.transmuteUpgrades.values) {
         final firstBar = costs.indexWhere((c) => c.resource == Resource.bar);
         if (firstBar >= 0) {
           expect(
@@ -34,7 +34,7 @@ void main() {
       }
       expect(
         Balance
-            .blacksmithUpgrades[BlacksmithUpgrade.smeltingSpeed]!
+            .transmuteUpgrades[TransmuteUpgrade.transmutingSpeed]!
             .first
             .resource,
         Resource.material,
@@ -43,51 +43,51 @@ void main() {
 
     test('buying pays the price and stops at the last level', () {
       final progress = Progress();
-      const upgrade = BlacksmithUpgrade.smeltingSpeed;
-      final first = progress.blacksmithCostOf(upgrade)!;
-      expect(progress.buyBlacksmith(upgrade), isFalse, reason: 'no materials');
+      const upgrade = TransmuteUpgrade.transmutingSpeed;
+      final first = progress.transmuteCostOf(upgrade)!;
+      expect(progress.buyTransmute(upgrade), isFalse, reason: 'no materials');
 
       progress.materials[first.material!] = first.amount;
-      expect(progress.buyBlacksmith(upgrade), isTrue);
+      expect(progress.buyTransmute(upgrade), isTrue);
       expect(progress.materials[first.material], 0);
-      expect(progress.blacksmithLevelOf(upgrade), 1);
+      expect(progress.transmuteLevelOf(upgrade), 1);
 
       final all = rich();
-      final levels = Balance.blacksmithUpgrades[upgrade]!.length;
+      final levels = Balance.transmuteUpgrades[upgrade]!.length;
       for (var i = 0; i < levels; i++) {
-        expect(all.buyBlacksmith(upgrade), isTrue);
+        expect(all.buyTransmute(upgrade), isTrue);
       }
-      expect(all.blacksmithCostOf(upgrade), isNull);
-      expect(all.buyBlacksmith(upgrade), isFalse);
+      expect(all.transmuteCostOf(upgrade), isNull);
+      expect(all.buyTransmute(upgrade), isFalse);
     });
 
-    test('the next bar unlocks the next colour in the furnace', () {
+    test('the next bar unlocks the next colour in the circles', () {
       final progress = rich();
-      expect(progress.smelter.isUnlocked(SlimeColor.blue), isFalse);
-      progress.buyBlacksmith(BlacksmithUpgrade.nextBar);
-      expect(progress.smelter.isUnlocked(SlimeColor.blue), isTrue);
-      expect(progress.smelter.isUnlocked(SlimeColor.red), isFalse);
-      progress.smelter.select(SlimeColor.blue);
-      expect(progress.smelter.selected, SlimeColor.blue);
+      expect(progress.transmuter.isUnlocked(SlimeColor.blue), isFalse);
+      progress.buyTransmute(TransmuteUpgrade.nextBar);
+      expect(progress.transmuter.isUnlocked(SlimeColor.blue), isTrue);
+      expect(progress.transmuter.isUnlocked(SlimeColor.red), isFalse);
+      progress.transmuter.select(SlimeColor.blue);
+      expect(progress.transmuter.selected, SlimeColor.blue);
     });
 
-    test('more furnaces smelt several bars at once', () {
-      final progress = rich()..buyBlacksmith(BlacksmithUpgrade.furnaces);
-      final smelter = progress.smelter..bars[SlimeColor.green] = 0;
-      expect(smelter.furnaceCount, 2);
-      smelter
+    test('more circles transmute several bars at once', () {
+      final progress = rich()..buyTransmute(TransmuteUpgrade.circles);
+      final transmuter = progress.transmuter..bars[SlimeColor.green] = 0;
+      expect(transmuter.circleCount, 2);
+      transmuter
         ..select(SlimeColor.green)
         ..update(Balance.bars[SlimeColor.green]!.seconds);
-      expect(smelter.bars[SlimeColor.green], 2);
+      expect(transmuter.bars[SlimeColor.green], 2);
     });
 
-    test('smelting speed makes bars take less time', () {
-      final progress = rich()..buyBlacksmith(BlacksmithUpgrade.smeltingSpeed);
+    test('transmuting speed makes bars take less time', () {
+      final progress = rich()..buyTransmute(TransmuteUpgrade.transmutingSpeed);
       final seconds = Balance.bars[SlimeColor.green]!.seconds;
-      progress.smelter.select(SlimeColor.green);
+      progress.transmuter.select(SlimeColor.green);
       expect(
-        progress.smelter.secondsLeft(0),
-        closeTo(seconds / (1 + Balance.smeltingSpeedStep), 1e-9),
+        progress.transmuter.secondsLeft(0),
+        closeTo(seconds / (1 + Balance.transmutingSpeedStep), 1e-9),
       );
     });
   });
@@ -147,25 +147,43 @@ void main() {
 
   test('upgrade levels are saved and corrected when damaged', () {
     final progress = rich()
-      ..buyBlacksmith(BlacksmithUpgrade.furnaces)
-      ..buyBlacksmith(BlacksmithUpgrade.nextBar)
+      ..buyTransmute(TransmuteUpgrade.circles)
+      ..buyTransmute(TransmuteUpgrade.nextBar)
       ..buyHero(HeroUpgrade.fingerSize);
-    progress.smelter.select(SlimeColor.blue);
+    progress.transmuter.select(SlimeColor.blue);
     final copy = Progress.fromJson(progress.toJson());
     expect(copy.toJson(), progress.toJson());
-    expect(copy.smelter.furnaceCount, 2);
-    expect(copy.smelter.selected, SlimeColor.blue);
+    expect(copy.transmuter.circleCount, 2);
+    expect(copy.transmuter.selected, SlimeColor.blue);
 
     final damaged = Progress.fromJson({
-      'blacksmith': {'furnaces': 99, 'nextBar': -3},
+      'transmutationist': {'circles': 99, 'nextBar': -3},
       'hero': {'damage': 1000},
     });
     expect(
-      damaged.blacksmithLevelOf(BlacksmithUpgrade.furnaces),
-      Balance.blacksmithUpgrades[BlacksmithUpgrade.furnaces]!.length,
+      damaged.transmuteLevelOf(TransmuteUpgrade.circles),
+      Balance.transmuteUpgrades[TransmuteUpgrade.circles]!.length,
     );
-    expect(damaged.blacksmithLevelOf(BlacksmithUpgrade.nextBar), 0);
+    expect(damaged.transmuteLevelOf(TransmuteUpgrade.nextBar), 0);
     expect(damaged.heroLevelOf(HeroUpgrade.damage), Progress.heroMaxLevel);
+  });
+
+  test('a save from the blacksmith keeps its upgrades and bars', () {
+    final progress = Progress.fromJson({
+      'blacksmith': {'smeltingSpeed': 4, 'nextBar': 1, 'furnaces': 1},
+      'smelter': {
+        'bars': {'green': 7},
+        'selected': 'blue',
+        'furnaces': [12.5, null],
+      },
+    });
+    expect(progress.transmuteLevelOf(TransmuteUpgrade.transmutingSpeed), 4);
+    expect(progress.transmuteLevelOf(TransmuteUpgrade.nextBar), 1);
+    expect(progress.transmuteLevelOf(TransmuteUpgrade.circles), 1);
+    expect(progress.transmuter.bars[SlimeColor.green], 7);
+    expect(progress.transmuter.selected, SlimeColor.blue);
+    expect(progress.transmuter.isTransmuting(0), isTrue);
+    expect(progress.toJson().containsKey('blacksmith'), isFalse);
   });
 }
 

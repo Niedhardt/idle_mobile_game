@@ -38,8 +38,8 @@ class _StatsPopupState extends State<StatsPopup> with Refreshing<StatsPopup> {
 /// One stat: its name, its value as shown, and a key for tests.
 typedef Stat = ({String key, String name, String value});
 
-/// The stats in groups, each with a title. The blacksmith group shows once
-/// the blacksmith is unlocked.
+/// The stats in groups, each with a title. The transmutationist group shows
+/// once the transmutationist is unlocked.
 List<(String, List<Stat>)> statsOf(IdleGame game) {
   final progress = game.progress;
   final battle = game.battle;
@@ -115,16 +115,16 @@ List<(String, List<Stat>)> statsOf(IdleGame game) {
         ),
       ],
     ),
-    if (level.level >= Balance.blacksmithLevel)
+    if (level.level >= Balance.transmutationistLevel)
       (
-        'Blacksmith',
+        'Transmutationist',
         [
           stat(
-            'smelting-speed',
-            'Smelting speed',
-            formatMultiplier(progress.smelter.speed),
+            'transmuting-speed',
+            'Transmuting speed',
+            formatMultiplier(progress.transmuter.speed),
           ),
-          stat('furnaces', 'Furnaces', '${progress.furnaceCount}'),
+          stat('circles', 'Circles', '${progress.circleCount}'),
           stat('bars', 'Colours of bar', '${progress.unlockedBars}'),
         ],
       ),

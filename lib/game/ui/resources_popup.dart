@@ -9,15 +9,15 @@ import '../model/monster.dart';
 import '../model/slime_color.dart';
 import 'popup.dart';
 
-/// The materials the player has, and in the blacksmith also the bars.
+/// The materials the player has, and in the transmutationist also the bars.
 class ResourcesPopup extends StatefulWidget {
   const ResourcesPopup({super.key, required this.game, this.withBars = false});
 
   /// Opened from the battle: materials only.
   static const String id = 'resources';
 
-  /// Opened from the blacksmith: materials and bars.
-  static const String blacksmithId = 'blacksmith-resources';
+  /// Opened from the transmutationist: materials and bars.
+  static const String transmutationistId = 'transmutationist-resources';
 
   final IdleGame game;
   final bool withBars;
@@ -32,7 +32,7 @@ class _ResourcesPopupState extends State<ResourcesPopup>
   Widget build(BuildContext context) {
     final progress = widget.game.progress;
     final id = widget.withBars
-        ? ResourcesPopup.blacksmithId
+        ? ResourcesPopup.transmutationistId
         : ResourcesPopup.id;
     return Popup(
       id: id,
@@ -52,7 +52,7 @@ class _ResourcesPopupState extends State<ResourcesPopup>
               'bar-${color.name}',
               PixelArtIcon(barArt, MonsterComponent.paletteFor(color)),
               barNames[color]!,
-              progress.smelter.bars[color]!,
+              progress.transmuter.bars[color]!,
             ),
       ],
     );

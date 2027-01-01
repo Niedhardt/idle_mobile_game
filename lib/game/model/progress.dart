@@ -6,7 +6,7 @@ import 'game_material.dart';
 import 'monster.dart';
 import 'player_level.dart';
 import 'slime_color.dart';
-import 'smelter.dart';
+import 'transmuter.dart';
 import 'upgrade.dart';
 
 /// Everything the player keeps after a defeat.
@@ -44,12 +44,24 @@ class Progress {
           : min(level, maxLevel);
     }
     progress.enemyCount = read(json['enemyCount']);
+    // Saves from before version 8 had these as the blacksmith's upgrades,
+    // with smelting speed and furnaces.
+    const oldNames = {
+      TransmuteUpgrade.transmutingSpeed: 'smeltingSpeed',
+      TransmuteUpgrade.nextBar: 'nextBar',
+      TransmuteUpgrade.circles: 'furnaces',
+    };
+    final transmutationist = json['transmutationist'];
     final blacksmith = json['blacksmith'];
-    for (final upgrade in BlacksmithUpgrade.values) {
-      final level = blacksmith is Map ? read(blacksmith[upgrade.name]) : 0;
-      progress._blacksmithLevels[upgrade] = min(
+    for (final upgrade in TransmuteUpgrade.values) {
+      final level = transmutationist is Map
+          ? read(transmutationist[upgrade.name])
+          : blacksmith is Map
+          ? read(blacksmith[oldNames[upgrade]])
+          : 0;
+      progress._transmuteLevels[upgrade] = min(
         level,
-        Balance.blacksmithUpgrades[upgrade]!.length,
+        Balance.transmuteUpgrades[upgrade]!.length,
       );
     }
     final hero = json['hero'];
@@ -64,35 +76,36 @@ class Progress {
       final level = hero is Map ? read(hero[name]) : 0;
       progress._heroLevels[upgrade] = min(level, heroMaxLevel);
     }
-    final smelter = json['smelter'];
-    if (smelter is Map<String, dynamic>) {
-      progress.smelter = Smelter.fromJson(
-        smelter,
+    // Called the smelter before version 8.
+    final transmuter = json['transmuter'] ?? json['smelter'];
+    if (transmuter is Map<String, dynamic>) {
+      progress.transmuter = Transmuter.fromJson(
+        transmuter,
         materials: progress.materials,
-        furnaces: progress.furnaceCount,
+        circles: progress.circleCount,
         unlockedBars: progress.unlockedBars,
       );
     }
-    progress._applySmelter();
+    progress._applyTransmuter();
     return progress;
   }
 
   int gold = 0;
 
-  /// The materials monsters dropped, used by the blacksmith.
+  /// The materials monsters dropped, used by the transmutationist.
   final Map<GameMaterial, int> materials = {
     for (final material in GameMaterial.values) material: 0,
   };
 
-  /// The blacksmith's furnaces and the bars they made.
-  late Smelter smelter = Smelter(materials: materials);
+  /// The transmutationist's circles and the bars they made.
+  late Transmuter transmuter = Transmuter(materials: materials);
 
   /// All experience ever gained. It never goes down.
   int experience = 0;
   int kills = 0;
   int _enemyCount = 1;
   final Map<Upgrade, int> _levels = {};
-  final Map<BlacksmithUpgrade, int> _blacksmithLevels = {};
+  final Map<TransmuteUpgrade, int> _transmuteLevels = {};
   final Map<HeroUpgrade, int> _heroLevels = {};
 
   /// Hero upgrades stop when the price has gone through every colour of bar.
@@ -106,11 +119,11 @@ class Progress {
     'kills': kills,
     'enemyCount': enemyCount,
     'upgrades': {for (final u in Upgrade.values) u.name: levelOf(u)},
-    'blacksmith': {
-      for (final u in BlacksmithUpgrade.values) u.name: blacksmithLevelOf(u),
+    'transmutationist': {
+      for (final u in TransmuteUpgrade.values) u.name: transmuteLevelOf(u),
     },
     'hero': {for (final u in HeroUpgrade.values) u.name: heroLevelOf(u)},
-    'smelter': smelter.toJson(),
+    'transmuter': transmuter.toJson(),
   };
 
   PlayerLevel get playerLevel => PlayerLevel.of(experience);
@@ -216,47 +229,47 @@ class Progress {
     materials[material] = materials[material]! + dropped;
   }
 
-  // The blacksmith's upgrades.
+  // The transmutationist's upgrades.
 
-  int blacksmithLevelOf(BlacksmithUpgrade upgrade) =>
-      _blacksmithLevels[upgrade] ?? 0;
+  int transmuteLevelOf(TransmuteUpgrade upgrade) =>
+      _transmuteLevels[upgrade] ?? 0;
 
   /// The price of the next level, or null when there is none.
-  Cost? blacksmithCostOf(BlacksmithUpgrade upgrade) {
-    final costs = Balance.blacksmithUpgrades[upgrade]!;
-    final level = blacksmithLevelOf(upgrade);
+  Cost? transmuteCostOf(TransmuteUpgrade upgrade) {
+    final costs = Balance.transmuteUpgrades[upgrade]!;
+    final level = transmuteLevelOf(upgrade);
     return level < costs.length ? costs[level] : null;
   }
 
   /// Returns whether the player could afford it.
-  bool buyBlacksmith(BlacksmithUpgrade upgrade) {
-    final cost = blacksmithCostOf(upgrade);
+  bool buyTransmute(TransmuteUpgrade upgrade) {
+    final cost = transmuteCostOf(upgrade);
     if (cost == null || !canPay(cost)) {
       return false;
     }
     _pay(cost);
-    _blacksmithLevels[upgrade] = blacksmithLevelOf(upgrade) + 1;
-    _applySmelter();
+    _transmuteLevels[upgrade] = transmuteLevelOf(upgrade) + 1;
+    _applyTransmuter();
     return true;
   }
 
-  /// How many times faster than at the start the furnaces smelt.
-  static double smeltingSpeedAt(int level) =>
-      1 + Balance.smeltingSpeedStep * level;
+  /// How many times faster than at the start the circles transmute.
+  static double transmutingSpeedAt(int level) =>
+      1 + Balance.transmutingSpeedStep * level;
 
-  int get furnaceCount =>
-      Balance.startingFurnaces + blacksmithLevelOf(BlacksmithUpgrade.furnaces);
+  int get circleCount =>
+      Balance.startingCircles + transmuteLevelOf(TransmuteUpgrade.circles);
 
-  /// How many colours of bar can be smelted, starting with green.
-  int get unlockedBars => 1 + blacksmithLevelOf(BlacksmithUpgrade.nextBar);
+  /// How many colours of bar can be transmuted, starting with green.
+  int get unlockedBars => 1 + transmuteLevelOf(TransmuteUpgrade.nextBar);
 
-  void _applySmelter() {
-    smelter
+  void _applyTransmuter() {
+    transmuter
       ..unlockedBars = unlockedBars
-      ..speed = smeltingSpeedAt(
-        blacksmithLevelOf(BlacksmithUpgrade.smeltingSpeed),
+      ..speed = transmutingSpeedAt(
+        transmuteLevelOf(TransmuteUpgrade.transmutingSpeed),
       )
-      ..furnaceCount = furnaceCount;
+      ..circleCount = circleCount;
   }
 
   // The hero's upgrades.
@@ -306,7 +319,7 @@ class Progress {
   /// How much the player has of what [cost] asks for.
   int amountOf(Cost cost) => switch (cost.resource) {
     Resource.material => materials[cost.material]!,
-    Resource.bar => smelter.bars[cost.barColor]!,
+    Resource.bar => transmuter.bars[cost.barColor]!,
   };
 
   bool canPay(Cost cost) => amountOf(cost) >= cost.amount;
@@ -316,8 +329,8 @@ class Progress {
       case Resource.material:
         materials[cost.material!] = materials[cost.material]! - cost.amount;
       case Resource.bar:
-        smelter.bars[cost.barColor!] =
-            smelter.bars[cost.barColor]! - cost.amount;
+        transmuter.bars[cost.barColor!] =
+            transmuter.bars[cost.barColor]! - cost.amount;
     }
   }
 }

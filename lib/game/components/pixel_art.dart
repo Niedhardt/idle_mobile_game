@@ -222,6 +222,97 @@ const padlockArt = PixelArt([
   'ooooooo',
 ]);
 
+/// A flask: the transmutationist, and its transmuting tab.
+const flaskIconArt = PixelArt([
+  '...oooo...',
+  '....oo....',
+  '....oo....',
+  '...oooo...',
+  '..oo..oo..',
+  '.oo....oo.',
+  'oooooooooo',
+  'oooooooooo',
+  'oooooooooo',
+  '.oooooooo.',
+]);
+
+/// A transmutation circle: the transmutationist's upgrades.
+const circleIconArt = PixelArt([
+  '...oooo...',
+  '.oo....oo.',
+  '.o..oo..o.',
+  'o..o..o..o',
+  'o.o....o.o',
+  'o.o....o.o',
+  'o..o..o..o',
+  '.o..oo..o.',
+  '.oo....oo.',
+  '...oooo...',
+]);
+
+/// The transmutationist: a cat in a robe, the same shape as the hero.
+/// r robe, q robe front, and the letters of [characterArt].
+const robedCatArt = PixelArt([
+  '........o..........o....',
+  '.......ofo........ofo...',
+  '.......opfoooooooofpo...',
+  '......ofpffffffffffpfo..',
+  '......offfdfdffdfdfffo..',
+  '.....offffffdffdffffffo.',
+  '.....offffffffffffffffo.',
+  '....offffffffffffffffffo',
+  '....offffseffffffseffffo',
+  '.oo.offffeefwppwfeeffffo',
+  'oddoofffccffwmmwffccfffo',
+  'offfoddffffwmwwmwffffddo',
+  '.offorrrrrrqqqqqqrrrrrro',
+  '.offorrrrrrqqqqqqrrrrrro',
+  '.offorrrrrrqqqqqqrrrrrro',
+  '.offorrrrrrqqqqqqrrrrrro',
+  '.offoorrrrrqqqqqqrrrrro.',
+  '.offo.orrrqqqqqqqqrrro..',
+  '..oo...oooooooooooooo...',
+]);
+
+/// [robedCatArt] with its eyes closed, for blinking.
+const robedCatBlinkArt = PixelArt([
+  '........o..........o....',
+  '.......ofo........ofo...',
+  '.......opfoooooooofpo...',
+  '......ofpffffffffffpfo..',
+  '......offfdfdffdfdfffo..',
+  '.....offffffdffdffffffo.',
+  '.....offffffffffffffffo.',
+  '....offffffffffffffffffo',
+  '....offffeeffffffeeffffo',
+  '.oo.offfeffewppweffefffo',
+  'oddoofffccffwmmwffccfffo',
+  'offfoddffffwmwwmwffffddo',
+  '.offorrrrrrqqqqqqrrrrrro',
+  '.offorrrrrrqqqqqqrrrrrro',
+  '.offorrrrrrqqqqqqrrrrrro',
+  '.offorrrrrrqqqqqqrrrrrro',
+  '.offoorrrrrqqqqqqrrrrro.',
+  '.offo.orrrqqqqqqqqrrro..',
+  '..oo...oooooooooooooo...',
+]);
+
+/// The transmutationist's pointed hat. o outline, h hat, s star, b band.
+const wizardHatArt = PixelArt([
+  '..........oo......',
+  '.........ohho.....',
+  '.........ohhho....',
+  '........ohhhho....',
+  '........ohshho....',
+  '.......ohhhhhho...',
+  '.......ohhhhhho...',
+  '......ohhhhshhho..',
+  '......obbbbbbbbo..',
+  'oooooooooooooooooo',
+  'ohhhhhhhhhhhhhhhho',
+  'oooooooooooooooooo',
+]);
+
 /// A flame: the smelting view.
 const smeltingIconArt = PixelArt([
   '....o.....',

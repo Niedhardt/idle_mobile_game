@@ -4,8 +4,9 @@ import 'slime_color.dart';
 /// What gold can be spent on.
 enum Upgrade { damage, attackSpeed, health, targets, maxEnemies }
 
-/// Upgrades to the blacksmith, paid with materials at first and bars later.
-enum BlacksmithUpgrade { smeltingSpeed, nextBar, furnaces }
+/// Upgrades to the transmutationist, paid with materials at first and bars
+/// later.
+enum TransmuteUpgrade { transmutingSpeed, nextBar, circles }
 
 /// Upgrades to the hero, paid with bars.
 enum HeroUpgrade { damage, health, gold, materials, fingerDamage, fingerSize }

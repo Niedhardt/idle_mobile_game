@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -11,47 +12,48 @@ import '../idle_game.dart';
 import '../model/game_material.dart';
 import '../model/progress.dart';
 import '../model/slime_color.dart';
-import '../model/smelter.dart';
+import '../model/transmuter.dart';
 import '../model/upgrade.dart';
 import 'popup.dart';
 import 'resources_popup.dart';
 
-/// The blacksmith's view. It fills the screen, and the battle keeps running
+/// The transmutationist's view. It fills the screen, and the battle keeps
+/// running
 /// behind it.
-class BlacksmithView extends StatefulWidget {
-  const BlacksmithView({super.key, required this.game});
+class TransmutationistView extends StatefulWidget {
+  const TransmutationistView({super.key, required this.game});
 
-  static const String id = 'blacksmith';
+  static const String id = 'transmutationist';
 
   final IdleGame game;
 
   @override
-  State<BlacksmithView> createState() => _BlacksmithViewState();
+  State<TransmutationistView> createState() => _TransmutationistViewState();
 }
 
-enum BlacksmithTab { smelting, blacksmithUpgrades, heroUpgrades }
+enum TransmutationistTab { transmuting, transmuteUpgrades, heroUpgrades }
 
-class _BlacksmithViewState extends State<BlacksmithView>
+class _TransmutationistViewState extends State<TransmutationistView>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   Duration _last = Duration.zero;
 
   /// Seconds since the view opened, for the animations.
   double _time = 0;
-  BlacksmithTab _tab = BlacksmithTab.smelting;
+  TransmutationistTab _tab = TransmutationistTab.transmuting;
 
-  /// Texts rising from the furnace, such as a finished bar.
+  /// Texts rising from the circle, such as a finished bar.
   final List<_Rising> _rising = [];
 
-  /// How long ago the furnace was tapped, for a small bounce.
+  /// How long ago the circle was tapped, for a small pulse.
   double _sinceTap = 1;
 
-  Smelter get _smelter => widget.game.progress.smelter;
+  Transmuter get _transmuter => widget.game.progress.transmuter;
 
   @override
   void initState() {
     super.initState();
-    _smelter.onBarDone = (color) => _rising.add(
+    _transmuter.onBarDone = (color) => _rising.add(
       _Rising(
         '+1 ${barNames[color]}',
         MonsterComponent.paletteFor(color)['o']!,
@@ -74,14 +76,14 @@ class _BlacksmithViewState extends State<BlacksmithView>
   @override
   void dispose() {
     _ticker.dispose();
-    _smelter.onBarDone = null;
+    _transmuter.onBarDone = null;
     super.dispose();
   }
 
-  void _close() => widget.game.overlays.remove(BlacksmithView.id);
+  void _close() => widget.game.overlays.remove(TransmutationistView.id);
 
-  void _tapFurnace() {
-    _smelter.help();
+  void _tapCircle() {
+    _transmuter.help();
     _sinceTap = 0;
   }
 
@@ -127,26 +129,26 @@ class _BlacksmithViewState extends State<BlacksmithView>
         child: Row(
           children: [
             PixelButton(
-              key: const ValueKey('blacksmith-back'),
+              key: const ValueKey('transmutationist-back'),
               label: 'Back',
               width: 64,
               onTap: _close,
             ),
             const Expanded(
               child: FitText(
-                'Blacksmith',
+                'Transmutationist',
                 alignment: Alignment.center,
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
             PixelIconButton(
-              key: const ValueKey('blacksmith-resources'),
+              key: const ValueKey('transmutationist-resources'),
               art: barArt,
               palette: MonsterComponent.paletteFor(SlimeColor.green),
               width: 64,
               height: 32,
               onTap: () =>
-                  widget.game.overlays.add(ResourcesPopup.blacksmithId),
+                  widget.game.overlays.add(ResourcesPopup.transmutationistId),
             ),
           ],
         ),
@@ -163,18 +165,19 @@ class _BlacksmithViewState extends State<BlacksmithView>
             child: CustomPaint(
               painter: _ScenePainter(
                 time: _time,
-                smelting: _soonestFurnace != null,
+                transmuting: _soonestCircle != null,
+                barColor: _transmuter.selected,
                 sinceTap: _sinceTap,
                 rising: _rising,
               ),
             ),
           ),
           Positioned.fromRect(
-            rect: _ScenePainter.furnace,
+            rect: _ScenePainter.circle,
             child: GestureDetector(
-              key: const ValueKey('furnace'),
+              key: const ValueKey('circle'),
               behavior: HitTestBehavior.opaque,
-              onTapDown: (_) => _tapFurnace(),
+              onTapDown: (_) => _tapCircle(),
             ),
           ),
         ],
@@ -184,22 +187,21 @@ class _BlacksmithViewState extends State<BlacksmithView>
 
   Widget _content() {
     return switch (_tab) {
-      BlacksmithTab.smelting => ListView(
+      TransmutationistTab.transmuting => ListView(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         children: [
-          _furnaceStatus(),
+          _circleStatus(),
           for (final color in SlimeColor.values) _barRow(color),
         ],
       ),
-      BlacksmithTab.blacksmithUpgrades => ListView(
+      TransmutationistTab.transmuteUpgrades => ListView(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
         children: [
-          const _Heading('Blacksmith upgrades'),
-          for (final upgrade in BlacksmithUpgrade.values)
-            _blacksmithRow(upgrade),
+          const _Heading('Transmutationist upgrades'),
+          for (final upgrade in TransmuteUpgrade.values) _transmuteRow(upgrade),
         ],
       ),
-      BlacksmithTab.heroUpgrades => ListView(
+      TransmutationistTab.heroUpgrades => ListView(
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
         children: [
           const _Heading('Hero upgrades'),
@@ -209,19 +211,19 @@ class _BlacksmithViewState extends State<BlacksmithView>
     };
   }
 
-  Widget _blacksmithRow(BlacksmithUpgrade upgrade) {
+  Widget _transmuteRow(TransmuteUpgrade upgrade) {
     final progress = widget.game.progress;
-    final level = progress.blacksmithLevelOf(upgrade);
-    final cost = progress.blacksmithCostOf(upgrade);
+    final level = progress.transmuteLevelOf(upgrade);
+    final cost = progress.transmuteCostOf(upgrade);
     return _UpgradeRow(
-      buttonKey: 'buy-blacksmith-${upgrade.name}',
-      name: blacksmithUpgradeNames[upgrade]!,
+      buttonKey: 'buy-transmute-${upgrade.name}',
+      name: transmuteUpgradeNames[upgrade]!,
       level: level,
-      now: formatBlacksmithValue(upgrade, level),
-      next: cost == null ? null : formatBlacksmithValue(upgrade, level + 1),
+      now: formatTransmuteValue(upgrade, level),
+      next: cost == null ? null : formatTransmuteValue(upgrade, level + 1),
       cost: cost,
       canPay: cost != null && progress.canPay(cost),
-      onBuy: () => setState(() => progress.buyBlacksmith(upgrade)),
+      onBuy: () => setState(() => progress.buyTransmute(upgrade)),
     );
   }
 
@@ -243,38 +245,39 @@ class _BlacksmithViewState extends State<BlacksmithView>
     );
   }
 
-  /// The furnace whose bar is done first, or null when none is smelting.
-  int? get _soonestFurnace {
+  /// The circle whose bar is done first, or null when none is transmuting.
+  int? get _soonestCircle {
     int? soonest;
-    for (var i = 0; i < _smelter.furnaceCount; i++) {
-      if (_smelter.isSmelting(i) &&
+    for (var i = 0; i < _transmuter.circleCount; i++) {
+      if (_transmuter.isTransmuting(i) &&
           (soonest == null ||
-              _smelter.secondsLeft(i)! < _smelter.secondsLeft(soonest)!)) {
+              _transmuter.secondsLeft(i)! <
+                  _transmuter.secondsLeft(soonest)!)) {
         soonest = i;
       }
     }
     return soonest;
   }
 
-  Widget _furnaceStatus() {
-    final color = _smelter.selected;
-    final soonest = _soonestFurnace;
+  Widget _circleStatus() {
+    final color = _transmuter.selected;
+    final soonest = _soonestCircle;
     final String status;
     if (color == null) {
-      status = 'Pick a bar to smelt';
+      status = 'Pick a bar to transmute';
     } else if (soonest != null) {
       status =
           '${barNames[color]}  ·  '
-          '${formatTime(_smelter.secondsLeft(soonest)!)} left';
+          '${formatTime(_transmuter.secondsLeft(soonest)!)} left';
     } else {
       // The first material that is missing.
       final missing = Balance.bars[color]!.materials.entries.firstWhere(
-        (cost) => _smelter.materials[cost.key]! < cost.value,
+        (cost) => _transmuter.materials[cost.key]! < cost.value,
         orElse: () => Balance.bars[color]!.materials.entries.first,
       );
       status =
           'Waiting for ${materialNames[missing.key]!.toLowerCase()}  ·  '
-          '${_smelter.materials[missing.key]} / ${missing.value}';
+          '${_transmuter.materials[missing.key]} / ${missing.value}';
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -282,14 +285,14 @@ class _BlacksmithViewState extends State<BlacksmithView>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FitText(
-            key: const ValueKey('furnace-status'),
+            key: const ValueKey('circle-status'),
             status,
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          // One bar for each furnace, thinner when there are several.
-          for (var i = 0; i < _smelter.furnaceCount; i++)
+          // One bar for each circle, thinner when there are several.
+          for (var i = 0; i < _transmuter.circleCount; i++)
             Container(
-              height: _smelter.furnaceCount == 1 ? 12 : 8,
+              height: _transmuter.circleCount == 1 ? 12 : 8,
               margin: const EdgeInsets.only(top: 4),
               decoration: BoxDecoration(
                 color: const Color(0xFF9A8878),
@@ -297,8 +300,8 @@ class _BlacksmithViewState extends State<BlacksmithView>
               ),
               child: FractionallySizedBox(
                 alignment: Alignment.centerLeft,
-                widthFactor: _smelter.fractionOf(i).clamp(0, 1),
-                child: const ColoredBox(color: Color(0xFFF28A2E)),
+                widthFactor: _transmuter.fractionOf(i).clamp(0, 1),
+                child: const ColoredBox(color: Color(0xFF5FC4A8)),
               ),
             ),
         ],
@@ -308,8 +311,8 @@ class _BlacksmithViewState extends State<BlacksmithView>
 
   Widget _barRow(SlimeColor color) {
     final stats = Balance.bars[color]!;
-    final unlocked = _smelter.isUnlocked(color);
-    final selected = _smelter.selected == color;
+    final unlocked = _transmuter.isUnlocked(color);
+    final selected = _transmuter.selected == color;
     return PopupRow(
       child: Row(
         children: [
@@ -325,7 +328,7 @@ class _BlacksmithViewState extends State<BlacksmithView>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 FitText(
-                  '${barNames[color]}  ·  ${_smelter.bars[color]}',
+                  '${barNames[color]}  ·  ${_transmuter.bars[color]}',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 2),
@@ -341,16 +344,16 @@ class _BlacksmithViewState extends State<BlacksmithView>
           ),
           const SizedBox(width: 6),
           PixelButton(
-            key: ValueKey('smelt-${color.name}'),
+            key: ValueKey('transmute-${color.name}'),
             label: !unlocked
                 ? 'Locked'
                 : selected
-                ? 'Smelting'
-                : 'Smelt',
+                ? 'Transmuting'
+                : 'Transmute',
             width: 84,
             highlighted: selected,
             onTap: unlocked && !selected
-                ? () => setState(() => _smelter.select(color))
+                ? () => setState(() => _transmuter.select(color))
                 : null,
           ),
         ],
@@ -359,13 +362,14 @@ class _BlacksmithViewState extends State<BlacksmithView>
   }
 
   Widget _tabs() {
-    Widget tab(BlacksmithTab tab, PixelArt art, String key) => PixelIconButton(
-      key: ValueKey(key),
-      art: art,
-      selected: _tab == tab,
-      width: 64,
-      onTap: () => setState(() => _tab = tab),
-    );
+    Widget tab(TransmutationistTab tab, PixelArt art, String key) =>
+        PixelIconButton(
+          key: ValueKey(key),
+          art: art,
+          selected: _tab == tab,
+          width: 64,
+          onTap: () => setState(() => _tab = tab),
+        );
     return Container(
       height: 50,
       decoration: const BoxDecoration(
@@ -374,13 +378,13 @@ class _BlacksmithViewState extends State<BlacksmithView>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          tab(BlacksmithTab.smelting, smeltingIconArt, 'tab-smelting'),
+          tab(TransmutationistTab.transmuting, flaskIconArt, 'tab-transmuting'),
           tab(
-            BlacksmithTab.blacksmithUpgrades,
-            hammerIconArt,
-            'tab-blacksmith',
+            TransmutationistTab.transmuteUpgrades,
+            circleIconArt,
+            'tab-upgrades',
           ),
-          tab(BlacksmithTab.heroUpgrades, pawIconArt, 'tab-hero'),
+          tab(TransmutationistTab.heroUpgrades, pawIconArt, 'tab-hero'),
         ],
       ),
     );
@@ -480,10 +484,10 @@ String materialsText(Map<GameMaterial, int> materials) => [
     '$amount ${materialNames[material]!.toLowerCase()}',
 ].join(' + ');
 
-const Map<BlacksmithUpgrade, String> blacksmithUpgradeNames = {
-  BlacksmithUpgrade.smeltingSpeed: 'Smelting speed',
-  BlacksmithUpgrade.nextBar: 'Next bar',
-  BlacksmithUpgrade.furnaces: 'Furnaces',
+const Map<TransmuteUpgrade, String> transmuteUpgradeNames = {
+  TransmuteUpgrade.transmutingSpeed: 'Transmuting speed',
+  TransmuteUpgrade.nextBar: 'Next bar',
+  TransmuteUpgrade.circles: 'Circles',
 };
 
 const Map<HeroUpgrade, String> heroUpgradeNames = {
@@ -495,13 +499,13 @@ const Map<HeroUpgrade, String> heroUpgradeNames = {
   HeroUpgrade.fingerSize: 'Finger size',
 };
 
-String formatBlacksmithValue(BlacksmithUpgrade upgrade, int level) =>
+String formatTransmuteValue(TransmuteUpgrade upgrade, int level) =>
     switch (upgrade) {
-      BlacksmithUpgrade.smeltingSpeed =>
-        'x${Progress.smeltingSpeedAt(level).toStringAsFixed(1)}',
-      // The newest colour of bar that can be smelted.
-      BlacksmithUpgrade.nextBar => barNames[SlimeColor.values[level]]!,
-      BlacksmithUpgrade.furnaces => '${Balance.startingFurnaces + level}',
+      TransmuteUpgrade.transmutingSpeed =>
+        'x${Progress.transmutingSpeedAt(level).toStringAsFixed(1)}',
+      // The newest colour of bar that can be transmuted.
+      TransmuteUpgrade.nextBar => barNames[SlimeColor.values[level]]!,
+      TransmuteUpgrade.circles => '${Balance.startingCircles + level}',
     };
 
 String formatHeroValue(HeroUpgrade upgrade, double value) => switch (upgrade) {
@@ -520,100 +524,98 @@ class _Rising {
   double age = 0;
 }
 
-/// The forge: a brick wall, the furnace, an anvil and the blacksmith cat.
+/// The study: stone walls, shelves of bottles, the transmutation circle on
+/// the floor and the transmutationist cat in its robe and hat.
 class _ScenePainter extends CustomPainter {
   _ScenePainter({
     required this.time,
-    required this.smelting,
+    required this.transmuting,
+    required this.barColor,
     required this.sinceTap,
     required this.rising,
   });
 
   static const double height = 230;
   static const double _floor = 196;
-  static const double _furnacePixel = 5;
 
-  /// Where the furnace is drawn, and can be tapped.
-  static final Rect furnace = Rect.fromLTWH(
-    28,
-    _floor + 8 - furnaceArt.height * _furnacePixel,
-    furnaceArt.width * _furnacePixel,
-    furnaceArt.height * _furnacePixel,
-  );
+  /// The middle of the circle on the floor.
+  static const Offset _center = Offset(100, 208);
+
+  /// Where the circle, and the light above it, can be tapped.
+  static final Rect circle = Rect.fromLTWH(20, 90, 160, 135);
 
   final double time;
-  final bool smelting;
+  final bool transmuting;
+
+  /// The bar being transmuted, shown floating in the light.
+  final SlimeColor? barColor;
   final double sinceTap;
   final List<_Rising> rising;
 
-  static const Color _wall = Color(0xFFC69C7E);
-  static const Color _mortar = Color(0xFFAE8266);
-  static const Color _floorColor = Color(0xFF8E6A55);
-  static const Color _plank = Color(0xFF7A5846);
+  static const Color _wall = Color(0xFF7E6F99);
+  static const Color _mortar = Color(0xFF6D5F88);
+  static const Color _floorColor = Color(0xFF5E5275);
+  static const Color _floorLine = Color(0xFF54496A);
+  static const Color _shelf = Color(0xFF8E6A55);
+  static const Color _glow = Color(0xFF8FDCC2);
+  static const Color _idle = Color(0xFF9A8CB8);
 
-  static const Map<String, Color> _stone = {
-    'o': ink,
-    's': Color(0xFFA89C94),
-    't': Color(0xFF8A7E78),
-    'k': Color(0xFF3A2A26),
-  };
-
-  /// A grey townsperson cat, so it is not mistaken for the hero.
+  /// A cream cat in a purple robe, so it is not mistaken for the hero.
   static const Map<String, Color> _catPalette = {
     'o': ink,
-    'f': Color(0xFFC9C1BA),
-    'd': Color(0xFF9C928A),
+    'f': Color(0xFFF2E6D2),
+    'd': Color(0xFFD8C8B0),
     'w': Color(0xFFFFF6E6),
     'p': Color(0xFFFF8FA0),
     'e': ink,
     's': Color(0xFFFFFFFF),
     'c': Color(0xFFFFA99A),
     'm': ink,
+    'r': Color(0xFF5A3E8C),
+    'q': Color(0xFF8A6CC4),
   };
 
-  static const Map<String, Color> _anvilPalette = {'o': Color(0xFF5E5A62)};
+  static const Map<String, Color> _hatPalette = {
+    'o': ink,
+    'h': Color(0xFF5A3E8C),
+    's': Color(0xFFFFD75A),
+    'b': Color(0xFFE8B84A),
+  };
+
+  /// Bottles on the shelves: x, the shelf's y, and a colour.
+  static const List<(double, double, SlimeColor)> _bottles = [
+    (22, 58, SlimeColor.green),
+    (48, 58, SlimeColor.blue),
+    (110, 58, SlimeColor.purple),
+    (212, 70, SlimeColor.red),
+    (238, 70, SlimeColor.green),
+    (300, 70, SlimeColor.blue),
+    (326, 70, SlimeColor.purple),
+  ];
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
     _background(canvas, size);
+    _circle(canvas);
 
-    // The furnace bounces a little when tapped.
-    final squash = max(0.0, 0.12 - sinceTap) * 0.4;
-    canvas
-      ..save()
-      ..translate(furnace.left, furnace.bottom)
-      ..scale(1 + squash, 1 - squash)
-      ..translate(0, -furnace.height);
-    furnaceArt.render(canvas, _furnacePixel, {..._stone, ..._fire()});
-    canvas.restore();
-    if (smelting) {
-      final glow = 0.22 + 0.06 * sin(time * 9);
-      canvas.drawCircle(
-        furnace.topLeft + const Offset(55, 68),
-        60,
-        Paint()
-          ..color = const Color(0xFFFFA040).withValues(alpha: glow)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 24),
-      );
-    }
-
-    _drawArt(
-      canvas,
-      blacksmithIconArt,
-      _anvilPalette,
-      4,
-      const Offset(160, 160),
-    );
-
+    final cat = Offset(224, _floor + 6 - robedCatArt.height * 4);
     // Blinks for a moment every few seconds.
     final blinking = time % 3.7 < 0.15;
     _drawArt(
       canvas,
-      blinking ? characterBlinkArt : characterArt,
+      blinking ? robedCatBlinkArt : robedCatArt,
       _catPalette,
       4,
-      Offset(224, _floor + 6 - characterArt.height * 4),
+      cat,
+    );
+    // The hat's brim sits on the head, between the ears.
+    _drawArt(
+      canvas,
+      wizardHatArt,
+      _hatPalette,
+      4,
+      cat + Offset(5 * 4, (4 - wizardHatArt.height + 1) * 4),
     );
 
     for (final text in rising) {
@@ -631,29 +633,76 @@ class _ScenePainter extends CustomPainter {
       )..layout();
       painter.paint(
         canvas,
-        Offset(
-          furnace.center.dx - painter.width / 2 + 60,
-          furnace.top + 10 - t * 50,
-        ),
+        Offset(_center.dx - painter.width / 2, 100 - t * 50),
       );
     }
   }
 
-  /// Bright, flickering fire while smelting, and dim embers when not.
-  Map<String, Color> _fire() {
-    if (!smelting) {
-      return const {
-        'r': Color(0xFF5A2E26),
-        'f': Color(0xFF6E3A2A),
-        'y': Color(0xFF83452E),
-      };
+  /// The circle glows, with a column of light and the bar floating in it,
+  /// while transmuting. It pulses when tapped.
+  void _circle(Canvas canvas) {
+    final pulse = max(0.0, 0.15 - sinceTap) * 0.8;
+    final color = transmuting ? _glow : _idle;
+    if (transmuting) {
+      final strength = 0.28 + 0.06 * sin(time * 4);
+      canvas.drawRect(
+        Rect.fromLTRB(_center.dx - 56, 40, _center.dx + 56, _center.dy),
+        Paint()
+          ..shader = ui.Gradient.linear(
+            const Offset(0, 40),
+            Offset(0, _center.dy),
+            [_glow.withValues(alpha: 0), _glow.withValues(alpha: strength)],
+          ),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(center: _center, width: 190, height: 50),
+        Paint()
+          ..color = _glow.withValues(alpha: strength)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14),
+      );
     }
-    final flicker = (time * 7).floor().isEven;
-    return {
-      'r': const Color(0xFFC2402A),
-      'f': flicker ? const Color(0xFFF28A2E) : const Color(0xFFFFB13A),
-      'y': flicker ? const Color(0xFFFFD75A) : const Color(0xFFFFE89A),
-    };
+    final ring = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4;
+    canvas
+      ..drawOval(
+        Rect.fromCenter(
+          center: _center,
+          width: 152 * (1 + pulse),
+          height: 34 * (1 + pulse),
+        ),
+        ring,
+      )
+      ..drawOval(
+        Rect.fromCenter(center: _center, width: 108, height: 22),
+        ring..strokeWidth = 2,
+      );
+    // Runes around the circle, turning slowly while transmuting.
+    final turn = transmuting ? time * 0.6 : 0;
+    final rune = Paint()..color = color;
+    for (var i = 0; i < 8; i++) {
+      final angle = turn + i * pi / 4;
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: _center + Offset(cos(angle) * 65, sin(angle) * 14),
+          width: 6,
+          height: 4,
+        ),
+        rune,
+      );
+    }
+    final bar = barColor;
+    if (transmuting && bar != null) {
+      final bob = sin(time * 3) * 4;
+      _drawArt(
+        canvas,
+        barArt,
+        MonsterComponent.paletteFor(bar),
+        4,
+        Offset(_center.dx - barArt.width * 2, _center.dy - 70 + bob),
+      );
+    }
   }
 
   static void _background(Canvas canvas, Size size) {
@@ -661,22 +710,40 @@ class _ScenePainter extends CustomPainter {
       Rect.fromLTWH(0, 0, size.width, _floor),
       Paint()..color = _wall,
     );
+    // Big stone blocks.
     final mortar = Paint()..color = _mortar;
-    const brick = 16.0;
-    for (var row = 0; row * brick < _floor; row++) {
-      final y = row * brick;
+    const block = 20.0;
+    for (var row = 0; row * block < _floor; row++) {
+      final y = row * block;
       canvas.drawRect(Rect.fromLTWH(0, y, size.width, 2), mortar);
-      for (var x = row.isEven ? 0.0 : brick; x < size.width; x += brick * 2) {
-        canvas.drawRect(Rect.fromLTWH(x, y, 2, brick), mortar);
+      for (var x = row.isEven ? 0.0 : block; x < size.width; x += block * 2) {
+        canvas.drawRect(Rect.fromLTWH(x, y, 2, block), mortar);
       }
     }
     canvas.drawRect(
       Rect.fromLTWH(0, _floor, size.width, size.height - _floor),
       Paint()..color = _floorColor,
     );
-    final plank = Paint()..color = _plank;
+    final line = Paint()..color = _floorLine;
     for (var y = _floor; y < size.height; y += 12) {
-      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 2), plank);
+      canvas.drawRect(Rect.fromLTWH(0, y, size.width, 2), line);
+    }
+    // Two shelves with bottles.
+    final shelf = Paint()..color = _shelf;
+    canvas
+      ..drawRect(const Rect.fromLTWH(12, 58, 130, 6), shelf)
+      ..drawRect(const Rect.fromLTWH(204, 70, 146, 6), shelf);
+    final outline = Paint()..color = ink;
+    for (final (x, y, color) in _bottles) {
+      final body = Paint()..color = MonsterComponent.paletteFor(color)['b']!;
+      canvas
+        ..drawRect(Rect.fromLTWH(x, y - 18, 16, 18), outline)
+        ..drawRect(Rect.fromLTWH(x + 2, y - 16, 12, 14), body)
+        ..drawRect(Rect.fromLTWH(x + 5, y - 26, 6, 8), outline)
+        ..drawRect(
+          Rect.fromLTWH(x + 6, y - 28, 4, 3),
+          Paint()..color = const Color(0xFFC69C7E),
+        );
     }
   }
 
