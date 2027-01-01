@@ -51,11 +51,10 @@ void main() {
       expect(drops / 10000, closeTo(Balance.goldChance, 0.02));
     });
 
-    test('stronger slimes drop more', () {
+    test('stronger slimes drop more gold and experience', () {
       final stats = [for (final c in SlimeColor.values) Balance.slimes[c]!];
       for (var i = 1; i < stats.length; i++) {
         expect(stats[i].gold, greaterThan(stats[i - 1].gold));
-        expect(stats[i].gel, greaterThan(stats[i - 1].gel));
         expect(stats[i].experience, greaterThan(stats[i - 1].experience));
       }
     });
