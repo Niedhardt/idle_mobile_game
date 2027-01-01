@@ -82,7 +82,7 @@ class StageBackground extends PositionComponent {
 
   void _renderCave(Canvas canvas) {
     canvas.drawRect(size.toRect(), _stone);
-    // The ceiling, and stalactites made of steps 4 pixels high.
+    // The ceiling, and stalactites made of steps 8 pixels high.
     canvas.drawRect(const Rect.fromLTWH(0, _top, 360, 16), _wall);
     for (final (x, w, length) in _stalactites) {
       final steps = (length / 8).floor();
