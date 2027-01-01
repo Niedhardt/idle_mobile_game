@@ -6,28 +6,37 @@ import 'package:idle_mobile_game/game/components/pixel_art.dart';
 import 'package:idle_mobile_game/game/idle_game.dart';
 import 'package:idle_mobile_game/game/model/player_level.dart';
 import 'package:idle_mobile_game/game/model/slime_color.dart';
+import 'package:idle_mobile_game/game/model/unlock.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
 import 'package:idle_mobile_game/game/ui/blacksmith_view.dart';
 import 'package:idle_mobile_game/game/ui/popup.dart';
 import 'package:idle_mobile_game/game/ui/resources_popup.dart';
+import 'package:idle_mobile_game/game/ui/unlock_popup.dart';
+import 'package:idle_mobile_game/game/ui/welcome_back_popup.dart';
 
 void main() {
   final green = Balance.bars[SlimeColor.green]!;
 
-  /// A game where the blacksmith is unlocked, with the view open.
+  /// Gives the experience to reach the blacksmith's player level.
+  void reachBlacksmith(IdleGame game) {
+    for (var level = 1; level < Balance.blacksmithLevel; level++) {
+      game.progress.experience += PlayerLevel.neededFor(level);
+    }
+  }
+
+  /// A game where the blacksmith was just unlocked, and Go in the unlock
+  /// popup opened it.
   Future<IdleGame> openBlacksmith(WidgetTester tester) async {
     final game = IdleGame(testingTools: false);
     await tester.pumpWidget(IdleGame.widgetFor(game));
     await tester.pump();
-    for (var level = 1; level < Balance.blacksmithLevel; level++) {
-      game.progress.experience += PlayerLevel.neededFor(level);
-    }
-    final button = game.world.children.whereType<GameButton>().singleWhere(
-      (b) => b.art == blacksmithIconArt,
-    );
-    final screen = game.camera.localToGlobal(button.absoluteCenter);
-    await tester.tapAt(Offset(screen.x, screen.y));
+    reachBlacksmith(game);
     await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(UnlockPopup.id), isTrue);
+    expect(game.shownUnlock, Unlock.blacksmith);
+    await tester.tap(find.byKey(const ValueKey('unlock-go')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(UnlockPopup.id), isFalse);
     expect(game.overlays.isActive(BlacksmithView.id), isTrue);
     return game;
   }
@@ -39,6 +48,53 @@ void main() {
 
   String textOf(WidgetTester tester, String key) =>
       tester.widget<FitText>(find.byKey(ValueKey(key))).text;
+
+  testWidgets('Later closes the unlock popup, and the button opens it', (
+    tester,
+  ) async {
+    final game = IdleGame(testingTools: false);
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+    reachBlacksmith(game);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byKey(const ValueKey('unlock-later')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(UnlockPopup.id), isFalse);
+    expect(game.overlays.isActive(BlacksmithView.id), isFalse);
+    expect(game.shownUnlock, isNull);
+
+    final button = game.world.children.whereType<GameButton>().singleWhere(
+      (b) => b.art == blacksmithIconArt,
+    );
+    final screen = game.camera.localToGlobal(button.absoluteCenter);
+    await tester.tapAt(Offset(screen.x, screen.y));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(BlacksmithView.id), isTrue);
+  });
+
+  testWidgets('an unlock while away shows after the welcome back popup', (
+    tester,
+  ) async {
+    final game = IdleGame(testingTools: false);
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+    game.catchUp(const Duration(hours: 1));
+    reachBlacksmith(game);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(WelcomeBackPopup.id), isTrue);
+    expect(game.overlays.isActive(UnlockPopup.id), isFalse);
+
+    await tester.tap(find.byKey(const ValueKey('offline-collect')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(WelcomeBackPopup.id), isFalse);
+    expect(game.overlays.isActive(UnlockPopup.id), isTrue);
+  });
+
+  test('unlocks open once, at their player level', () {
+    expect(Unlock.between(1, Balance.blacksmithLevel - 1), isEmpty);
+    expect(Unlock.between(1, Balance.blacksmithLevel), [Unlock.blacksmith]);
+    expect(Unlock.between(Balance.blacksmithLevel, 20), isEmpty);
+  });
 
   testWidgets('the blacksmith smelts the bar the player picks', (tester) async {
     final game = await openBlacksmith(tester);

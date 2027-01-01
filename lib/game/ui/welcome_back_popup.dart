@@ -16,7 +16,7 @@ class WelcomeBackPopup extends StatelessWidget {
 
   final IdleGame game;
 
-  void _close() => game.overlays.remove(id);
+  void _close() => game.closeWelcomeBack();
 
   @override
   Widget build(BuildContext context) {

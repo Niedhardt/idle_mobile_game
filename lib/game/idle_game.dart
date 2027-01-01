@@ -21,11 +21,13 @@ import 'model/game_save.dart';
 import 'model/offline.dart';
 import 'model/progress.dart';
 import 'model/slime_color.dart';
+import 'model/unlock.dart';
 import 'model/upgrade.dart';
 import 'save_store.dart';
 import 'ui/blacksmith_view.dart';
 import 'ui/resources_popup.dart';
 import 'ui/stats_popup.dart';
+import 'ui/unlock_popup.dart';
 import 'ui/upgrades_popup.dart';
 import 'ui/welcome_back_popup.dart';
 
@@ -59,6 +61,7 @@ class IdleGame extends FlameGame {
       UpgradesPopup.id: (context, game) => UpgradesPopup(game: game),
       ResourcesPopup.id: (context, game) => ResourcesPopup(game: game),
       StatsPopup.id: (context, game) => StatsPopup(game: game),
+      UnlockPopup.id: (context, game) => UnlockPopup(game: game),
       WelcomeBackPopup.id: (context, game) => WelcomeBackPopup(game: game),
       BlacksmithView.id: (context, game) => BlacksmithView(game: game),
       ResourcesPopup.blacksmithId: (context, game) =>
@@ -115,6 +118,12 @@ class IdleGame extends FlameGame {
 
   /// The player level last shown, to notice a level up.
   int _playerLevel = 1;
+
+  /// What opened and has not been shown yet, oldest first.
+  final List<Unlock> _pendingUnlocks = [];
+
+  /// The unlock in the unlock popup.
+  Unlock? get shownUnlock => _pendingUnlocks.firstOrNull;
 
   @override
   Color backgroundColor() => _ink;
@@ -292,11 +301,6 @@ class IdleGame extends FlameGame {
       }
       ..onEnemyKilled = (enemy) {
         final gold = progress.collectDrops(enemy.color, _random);
-        final playerLevel = progress.playerLevel.level;
-        if (playerLevel > _playerLevel) {
-          _playerLevel = playerLevel;
-          _notice('Level up! Lv $playerLevel');
-        }
         if (gold > 0) {
           _float(
             '+${formatAmount(gold)} gold',
@@ -330,6 +334,7 @@ class IdleGame extends FlameGame {
     battle.update(step);
     // The furnaces keep going while the player is in the battle.
     progress.smelter.update(step);
+    _checkPlayerLevel();
     _stageText.text = 'Stage ${battle.level}';
     _playerLevelText.text = 'Lv ${progress.playerLevel.level}';
     _healthText.text =
@@ -378,11 +383,56 @@ class IdleGame extends FlameGame {
       return;
     }
     offlineReport = report;
-    _playerLevel = progress.playerLevel.level;
     overlays
       ..remove(WelcomeBackPopup.id)
       ..add(WelcomeBackPopup.id);
     saveNow();
+  }
+
+  /// Notices a level up, in the battle or while away, and what it opened.
+  void _checkPlayerLevel() {
+    final level = progress.playerLevel.level;
+    if (level <= _playerLevel) {
+      return;
+    }
+    _pendingUnlocks.addAll(Unlock.between(_playerLevel, level));
+    _playerLevel = level;
+    // The welcome back popup already shows the levels gained while away.
+    if (!overlays.isActive(WelcomeBackPopup.id)) {
+      _notice('Level up! Lv $level');
+    }
+    _showUnlock();
+  }
+
+  /// Shows the next unlock, after the welcome back popup is closed.
+  void _showUnlock() {
+    if (_pendingUnlocks.isNotEmpty &&
+        !overlays.isActive(WelcomeBackPopup.id) &&
+        !overlays.isActive(UnlockPopup.id)) {
+      overlays.add(UnlockPopup.id);
+    }
+  }
+
+  void closeWelcomeBack() {
+    overlays.remove(WelcomeBackPopup.id);
+    _showUnlock();
+  }
+
+  /// Closes the unlock popup, and shows the next unlock if there is one.
+  void closeUnlock() {
+    overlays.remove(UnlockPopup.id);
+    if (_pendingUnlocks.isNotEmpty) {
+      _pendingUnlocks.removeAt(0);
+    }
+    _showUnlock();
+  }
+
+  /// Closes the unlock popup and the other popups, and opens [overlay], such
+  /// as the blacksmith.
+  void goToUnlock(String overlay) {
+    overlays.removeAll([UpgradesPopup.id, ResourcesPopup.id, StatsPopup.id]);
+    closeUnlock();
+    overlays.add(overlay);
   }
 
   /// Returns whether the player could afford it.

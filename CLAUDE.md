@@ -30,6 +30,8 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
   - `ui/`: popups, built as Flutter widgets and shown as Flame overlays. They
     are registered in `IdleGame.widgetFor`. Menus with many options go here,
     not on the main screen.
+  - New things that open at a player level go in `model/unlock.dart`, with
+    their popup text and destination in `unlockInfo` in `ui/unlock_popup.dart`.
   - `idle_game.dart`: connects the two. The view is always 360 x 640.
   - `save_store.dart`: saves to the device with `shared_preferences`, every
     2 seconds and when the app is put away. The save format is in
