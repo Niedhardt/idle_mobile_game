@@ -27,12 +27,12 @@ class GameButton extends PositionComponent with TapCallbacks {
   final bool Function()? highlighted;
   final double fontSize;
 
-  static const Color _ink = Color(0xFF2E2A3B);
+  static const Color _ink = Color(0xFF4A3A34);
   static final Paint _border = Paint()..color = _ink;
   static final Paint _normal = Paint()..color = const Color(0xFFFFF3D6);
   static final Paint _strong = Paint()..color = const Color(0xFF8FDCC2);
   static final Paint _pressed = Paint()..color = const Color(0xFFE2D3B0);
-  static final Paint _disabled = Paint()..color = const Color(0xFFB9B3C2);
+  static final Paint _disabled = Paint()..color = const Color(0xFFD9CBB8);
 
   bool _isPressed = false;
 
@@ -74,7 +74,7 @@ class GameButton extends PositionComponent with TapCallbacks {
       fill,
     );
 
-    final ink = isEnabled ? _ink : const Color(0xFF6B6478);
+    final ink = isEnabled ? _ink : const Color(0xFF9A8878);
     if (icon != null) {
       _drawArrow(canvas, rect, icon!, Paint()..color = ink);
     }

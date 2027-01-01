@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/painting.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleState;
+import 'package:flutter/widgets.dart' show AppLifecycleState, Widget;
 
 import 'balance.dart';
 import 'components/character_component.dart';
@@ -14,12 +14,13 @@ import 'components/health_bar.dart';
 import 'components/meadow.dart';
 import 'components/pixel_art.dart';
 import 'components/slime_component.dart';
-import 'components/upgrade_panel.dart';
+import 'format.dart';
 import 'model/battle.dart';
 import 'model/game_save.dart';
 import 'model/progress.dart';
 import 'model/upgrade.dart';
 import 'save_store.dart';
+import 'ui/upgrades_popup.dart';
 
 /// Draws a [Battle], lets the player control it, and saves the game.
 class IdleGame extends FlameGame {
@@ -36,17 +37,25 @@ class IdleGame extends FlameGame {
         ),
       );
 
+  /// The game with its popups, ready to be shown.
+  static Widget widgetFor(IdleGame game) => GameWidget<IdleGame>(
+    game: game,
+    overlayBuilderMap: {
+      UpgradesPopup.id: (context, game) => UpgradesPopup(game: game),
+    },
+  );
+
   static const double _width = 360;
   static const double _height = 640;
-  static const double _battleTop = 130;
-  static const double _panelTop = 462;
+  static const double _topBar = 34;
+  static const double _bottomBar = 594;
   static const double _saveInterval = 2;
 
   /// Longer frames are cut short, so the game does not race ahead after the
   /// app was in the background. Offline progress comes later.
   static const double _maxFrame = 0.25;
 
-  static const Color _ink = Color(0xFF2E2A3B);
+  static const Color _ink = Color(0xFF4A3A34);
   static const Color _goldInk = Color(0xFFA8740A);
 
   final Progress progress;
@@ -63,7 +72,6 @@ class IdleGame extends FlameGame {
   late final TextComponent _defeatText;
   late final TextComponent _goldText;
   late final TextComponent _gelText;
-  late final TextComponent _enemiesText;
   double _saveTimer = _saveInterval;
 
   @override
@@ -84,81 +92,81 @@ class IdleGame extends FlameGame {
       );
     }
 
-    _character = CharacterComponent(battle, position: Vector2(_width / 2, 420));
+    _character = CharacterComponent(battle, position: Vector2(_width / 2, 530));
     _finger = FingerArea(
-      position: Vector2(0, _battleTop),
-      size: Vector2(_width, _panelTop - _battleTop),
+      position: Vector2(0, _topBar),
+      size: Vector2(_width, _bottomBar - _topBar),
     )..priority = 5;
-    _levelText = _text(26, Vector2(_width / 2, 64));
-    _healthText = _text(14, Vector2(_width / 2, 448));
-    _defeatText = _text(32, Vector2(_width / 2, 250));
-    _goldText = _text(18, Vector2(38, 20), anchor: Anchor.centerLeft);
-    _gelText = _text(18, Vector2(_width - 38, 20), anchor: Anchor.centerRight);
-    _enemiesText = _text(14, Vector2(264, 108));
+    _healthText = _text(13, Vector2(_width / 2, 562));
+    _defeatText = _text(32, Vector2(_width / 2, 200));
+    _goldText = _text(16, Vector2(34, _topBar / 2), anchor: Anchor.centerLeft);
+    _gelText = _text(
+      16,
+      Vector2(_width - 34, _topBar / 2),
+      anchor: Anchor.centerRight,
+    );
+    const barMiddle = (_bottomBar + _height) / 2;
+    _levelText = _text(15, Vector2(72, barMiddle));
 
     await world.addAll([
       Meadow(size: Vector2(_width, _height)),
-      _panelBackground(Rect.fromLTWH(0, 0, _width, _battleTop)),
-      _panelBackground(
-        Rect.fromLTWH(0, _panelTop, _width, _height - _panelTop),
+      _barBackground(Rect.fromLTWH(0, 0, _width, _topBar)),
+      _barBackground(
+        Rect.fromLTWH(0, _bottomBar, _width, _height - _bottomBar),
       ),
-      _PixelIcon(coinArt, _coinPalette, position: Vector2(14, 12)),
-      _PixelIcon(gelArt, _gelPalette, position: Vector2(_width - 30, 12)),
+      _PixelIcon(coinArt, _coinPalette, position: Vector2(10, 9)),
+      _PixelIcon(gelArt, _gelPalette, position: Vector2(_width - 26, 9)),
       _goldText,
       _gelText,
-      _levelText,
+      _finger,
+      _character,
+      HealthBar(
+        fraction: () => battle.health / battle.maxHealth,
+        position: Vector2(_width / 2, 536),
+        size: Vector2(140, 12),
+        anchor: Anchor.topCenter,
+      ),
+      _healthText,
+      _defeatText,
+
+      // The bottom bar: level down, level, level up, Auto, and Upgrades.
       GameButton(
         icon: ButtonIcon.down,
-        position: Vector2(70, 64),
-        size: Vector2(48, 40),
-        anchor: Anchor.center,
+        position: Vector2(8, barMiddle),
+        size: Vector2(36, 32),
+        anchor: Anchor.centerLeft,
         enabled: () => battle.canGoDown,
         onPressed: battle.goDown,
       ),
+      _levelText,
       GameButton(
         icon: ButtonIcon.up,
-        position: Vector2(290, 64),
-        size: Vector2(48, 40),
-        anchor: Anchor.center,
+        position: Vector2(100, barMiddle),
+        size: Vector2(36, 32),
+        anchor: Anchor.centerLeft,
         enabled: () => battle.canGoUp,
         onPressed: battle.goUp,
       ),
       GameButton(
-        label: () => battle.auto ? 'Auto: On' : 'Auto: Off',
-        position: Vector2(16, 93),
-        size: Vector2(104, 30),
+        label: () => 'Auto',
+        fontSize: 13,
+        position: Vector2(144, barMiddle),
+        size: Vector2(56, 32),
+        anchor: Anchor.centerLeft,
         highlighted: () => battle.auto,
         enabled: () => battle.phase != BattlePhase.defeated,
         onPressed: () => battle.auto = !battle.auto,
       ),
       GameButton(
-        label: () => '−',
-        fontSize: 20,
-        position: Vector2(184, 93),
-        size: Vector2(30, 30),
-        enabled: () => progress.enemyCount > 1,
-        onPressed: () => _setEnemyCount(progress.enemyCount - 1),
+        label: () => 'Upgrades',
+        fontSize: 15,
+        position: Vector2(_width - 8, barMiddle),
+        size: Vector2(112, 32),
+        anchor: Anchor.centerRight,
+        // Stands out when there is something to buy.
+        highlighted: () => Upgrade.values.any(progress.canBuy),
+        onPressed: () => overlays.add(UpgradesPopup.id),
       ),
-      _enemiesText,
-      GameButton(
-        label: () => '+',
-        fontSize: 20,
-        position: Vector2(314, 93),
-        size: Vector2(30, 30),
-        enabled: () => progress.enemyCount < progress.maxEnemies,
-        onPressed: () => _setEnemyCount(progress.enemyCount + 1),
-      ),
-      _finger,
-      _character,
-      HealthBar(
-        fraction: () => battle.health / battle.maxHealth,
-        position: Vector2(_width / 2, 426),
-        size: Vector2(160, 14),
-        anchor: Anchor.topCenter,
-      ),
-      _healthText,
-      _defeatText,
-      UpgradePanel(progress, onBuy: _buy, position: Vector2(0, _panelTop)),
     ]);
 
     battle
@@ -170,7 +178,7 @@ class IdleGame extends FlameGame {
         // Spread out, so hits from the finger and the sword do not overlap.
         final spread = Vector2((_random.nextDouble() - 0.5) * 36, 0);
         _float(
-          '${damage.round()}',
+          formatAmount(damage),
           slime.position - Vector2(0, 68) + spread,
           _ink,
         );
@@ -179,7 +187,7 @@ class IdleGame extends FlameGame {
         final gold = progress.collectDrops(enemy.color, _random);
         if (gold > 0) {
           _float(
-            '+$gold gold',
+            '+${formatAmount(gold)} gold',
             _slimes[enemy]!.position - Vector2(0, 20),
             _goldInk,
           );
@@ -189,8 +197,8 @@ class IdleGame extends FlameGame {
         _slimes[enemy]!.showAttack();
         _character.showHit();
         _float(
-          '${damage.round()}',
-          _character.position - Vector2(0, 85),
+          formatAmount(damage),
+          _character.position - Vector2(0, _character.height + 12),
           const Color(0xFFC22F4A),
         );
       };
@@ -199,12 +207,13 @@ class IdleGame extends FlameGame {
   @override
   void update(double dt) {
     battle.update(min(dt, _maxFrame));
-    _levelText.text = 'Level ${battle.level}';
-    _healthText.text = '${battle.health.ceil()} / ${battle.maxHealth.ceil()}';
+    _levelText.text = 'Lv ${battle.level}';
+    _healthText.text =
+        '${formatAmount(battle.health.ceil())} / '
+        '${formatAmount(battle.maxHealth.ceil())}';
     _defeatText.text = battle.phase == BattlePhase.defeated ? 'Defeated!' : '';
-    _goldText.text = '${progress.gold}';
-    _gelText.text = '${progress.gel}';
-    _enemiesText.text = 'Enemies ${progress.enemyCount}/${progress.maxEnemies}';
+    _goldText.text = formatAmount(progress.gold);
+    _gelText.text = formatAmount(progress.gel);
 
     _saveTimer -= dt;
     if (_saveTimer <= 0) {
@@ -232,27 +241,21 @@ class IdleGame extends FlameGame {
 
   void saveNow() => _store?.save(snapshot);
 
-  void _buy(Upgrade upgrade) {
-    // Follow the suggested number of enemies, unless the player changed it.
-    final followSuggestion =
-        progress.enemyCount == progress.suggestedEnemyCount;
+  /// Returns whether the player could afford it.
+  bool buy(Upgrade upgrade) {
     if (!progress.buy(upgrade)) {
-      return;
-    }
-    if (followSuggestion) {
-      progress.enemyCount = progress.suggestedEnemyCount;
+      return false;
     }
     _applyProgress();
-  }
-
-  void _setEnemyCount(int count) {
-    progress.enemyCount = count;
-    _applyProgress();
+    return true;
   }
 
   /// Gives the battle the character's upgraded stats. A new number of enemies
   /// starts with the next wave.
   void _applyProgress() {
+    // Choosing the number of enemies is left out for now, so it always
+    // follows the suggestion.
+    progress.enemyCount = progress.suggestedEnemyCount;
     battle
       ..damage = progress.valueOf(Upgrade.damage)
       ..attackInterval = 1 / progress.valueOf(Upgrade.attackSpeed)
@@ -307,12 +310,12 @@ class IdleGame extends FlameGame {
               (i % perRow -
                       (min(perRow, count - i ~/ perRow * perRow) - 1) / 2) *
                   spacing,
-          300 - (i ~/ perRow) * spacing,
+          370 - (i ~/ perRow) * spacing,
         ),
     ];
   }
 
-  static RectangleComponent _panelBackground(Rect rect) {
+  static RectangleComponent _barBackground(Rect rect) {
     return RectangleComponent.fromRect(
       rect,
       paint: Paint()..color = const Color(0xFFF6EBD3),

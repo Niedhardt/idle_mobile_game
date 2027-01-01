@@ -89,7 +89,7 @@ class SlimeComponent extends PositionComponent {
       'b': Color(body),
       'l': Color(highlight),
       'm': Color(outline),
-      'e': const Color(0xFF2E2A3B),
+      'e': const Color(0xFF4A3A34),
       'w': const Color(0xFFFFFFFF),
       'c': const Color(0xFFFF9EB0),
     };

@@ -1,8 +1,8 @@
 # idle_mobile_game
 
 An idle mobile game inspired by Idle Obelisk Miner, built with Flutter and Flame
-for Android and iOS, with a web version mainly for testing. This is the first
-playable version: the character fights slimes automatically through 13 levels,
+for Android and iOS, with a web version mainly for testing. The game is set in a cat kingdom.
+This is the first playable version: a chonky cat fights slimes automatically through 13 levels,
 the player helps by holding a finger on them, and gold buys upgrades. The game
 saves itself on the device.
 

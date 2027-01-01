@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:flame/game.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleState;
+import 'package:flame/components.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idle_mobile_game/game/components/game_button.dart';
 import 'package:idle_mobile_game/game/components/pixel_art.dart';
@@ -12,13 +12,24 @@ import 'package:idle_mobile_game/game/model/game_save.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
 import 'package:idle_mobile_game/game/save_store.dart';
+import 'package:idle_mobile_game/game/ui/upgrades_popup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('pixel art rows all have the same width', () {
-    for (final art in [slimeArt, characterArt, swordArt, coinArt, gelArt]) {
+    for (final art in [
+      slimeArt,
+      characterArt,
+      characterBlinkArt,
+      swordArt,
+      coinArt,
+      gelArt,
+    ]) {
       expect(art.rows.map((row) => row.length).toSet(), {art.width});
     }
+    // Blinking swaps one drawing for the other, so they must line up.
+    expect(characterBlinkArt.width, characterArt.width);
+    expect(characterBlinkArt.height, characterArt.height);
   });
 
   Future<void> pumpUntil(
@@ -36,8 +47,7 @@ void main() {
     tester,
   ) async {
     final progress = Progress.fromJson({
-      'upgrades': {'maxEnemies': 4},
-      'enemyCount': 5,
+      'upgrades': {'maxEnemies': 4, 'targets': 4},
     });
     final game = IdleGame(
       save: GameSave(
@@ -49,7 +59,7 @@ void main() {
       ),
     );
     final battle = game.battle;
-    await tester.pumpWidget(GameWidget(game: game));
+    await tester.pumpWidget(IdleGame.widgetFor(game));
     await tester.pump();
 
     await pumpUntil(tester, () => battle.phase == BattlePhase.fighting);
@@ -64,43 +74,70 @@ void main() {
     expect(progress.kills, greaterThan(0));
   });
 
-  testWidgets('buying an upgrade changes the battle', (tester) async {
+  testWidgets('upgrades are bought in a popup, and change the battle', (
+    tester,
+  ) async {
     final game = IdleGame();
-    await tester.pumpWidget(GameWidget(game: game));
+    await tester.pumpWidget(IdleGame.widgetFor(game));
     await tester.pump();
     game.progress.gold = 1000;
 
-    Future<void> tapButton(GameButton button) async {
-      final center = button.absoluteCenter;
-      final screen = game.camera.localToGlobal(center);
+    // Lets the tap recognizers' timers run out.
+    Future<void> settle() => tester.pump(const Duration(milliseconds: 100));
+
+    Future<void> openPopup() async {
+      final button = game.world.children.whereType<GameButton>().singleWhere(
+        (b) => b.label?.call() == 'Upgrades',
+      );
+      final screen = game.camera.localToGlobal(button.absoluteCenter);
       await tester.tapAt(Offset(screen.x, screen.y));
-      // Lets the tap recognizer's timer run out.
-      await tester.pump(const Duration(milliseconds: 100));
+      await settle();
     }
 
-    // The upgrade buttons are in the order of the upgrades.
-    final buyButtons = game.world.children
-        .expand((c) => c.children)
-        .whereType<GameButton>()
-        .toList();
-    expect(buyButtons, hasLength(Upgrade.values.length));
+    Future<void> tapKey(String key) async {
+      await tester.tap(find.byKey(ValueKey(key)));
+      await settle();
+    }
 
-    await tapButton(buyButtons[Upgrade.health.index]);
+    expect(find.byKey(const ValueKey('buy-health')), findsNothing);
+    await openPopup();
+    expect(game.overlays.isActive(UpgradesPopup.id), isTrue);
+
+    await tapKey('buy-health');
     expect(game.progress.levelOf(Upgrade.health), 1);
     expect(game.battle.maxHealth, game.progress.valueOf(Upgrade.health));
     expect(game.battle.health, game.battle.maxHealth);
 
-    await tapButton(buyButtons[Upgrade.targets.index]);
-    await tapButton(buyButtons[Upgrade.maxEnemies.index]);
+    await tapKey('buy-targets');
+    await tapKey('buy-maxEnemies');
     expect(game.battle.targets, 2);
-    expect(game.progress.enemyCount, 2, reason: 'follows the suggestion');
-    expect(game.battle.enemyCount, 2);
+    expect(game.battle.enemyCount, 2, reason: 'follows the suggestion');
     expect(game.progress.gold, lessThan(1000));
+
+    await tapKey('upgrades-close');
+    expect(game.overlays.isActive(UpgradesPopup.id), isFalse);
+
+    // Tapping outside the popup also closes it.
+    await openPopup();
+    await tester.tapAt(const Offset(5, 5));
+    await settle();
+    expect(game.overlays.isActive(UpgradesPopup.id), isFalse);
+  });
+
+  testWidgets('a disabled buy button does nothing', (tester) async {
+    final game = IdleGame();
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+    game.overlays.add(UpgradesPopup.id);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('buy-damage')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.progress.levelOf(Upgrade.damage), 0);
   });
 
   testWidgets('holding a finger on an enemy damages it', (tester) async {
     final game = IdleGame();
-    await tester.pumpWidget(GameWidget(game: game));
+    await tester.pumpWidget(IdleGame.widgetFor(game));
     await pumpUntil(tester, () => game.battle.phase == BattlePhase.fighting);
     await tester.pump(const Duration(milliseconds: 50));
 
@@ -125,7 +162,7 @@ void main() {
     final store = SaveStore(preferences);
 
     final first = IdleGame(store: store);
-    await tester.pumpWidget(GameWidget(game: first));
+    await tester.pumpWidget(IdleGame.widgetFor(first));
     await pumpUntil(tester, () => first.battle.level >= 4);
     first.lifecycleStateChange(AppLifecycleState.paused);
     await tester.pump();
@@ -133,7 +170,7 @@ void main() {
     expect((saved['run'] as Map)['level'], first.battle.level);
 
     final second = IdleGame(save: SaveStore(preferences).load(), store: store);
-    await tester.pumpWidget(GameWidget(game: second));
+    await tester.pumpWidget(IdleGame.widgetFor(second));
     await tester.pump();
     expect(second.battle.level, first.battle.level);
     expect(second.progress.kills, first.progress.kills);

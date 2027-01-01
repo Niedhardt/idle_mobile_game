@@ -48,22 +48,52 @@ const slimeArt = PixelArt([
   '.oooooooooooo.',
 ]);
 
-/// h hair, s skin, e eye, c cheek, t tunic, b belt, p trousers, k boots.
+/// The hero: a round, chonky cat, sitting, with its tail up.
+/// o outline, f fur, d stripe, w cream, p pink, e eye, s eye shine, c cheek,
+/// m mouth.
 const characterArt = PixelArt([
-  '....hhhh....',
-  '...hhhhhh...',
-  '..hhhhhhhh..',
-  '..hssssssh..',
-  '..sesssses..',
-  '..scsssscs..',
-  '...ssssss...',
-  '..tttttttt..',
-  '.stttttttts.',
-  '.stttttttts.',
-  '..bbbbbbbb..',
-  '..pppppppp..',
-  '..ppp..ppp..',
-  '..kkk..kkk..',
+  '........o..........o....',
+  '.......ofo........ofo...',
+  '.......opfoooooooofpo...',
+  '......ofpffffffffffpfo..',
+  '......offfdfdffdfdfffo..',
+  '.....offffffdffdffffffo.',
+  '.....offffffffffffffffo.',
+  '....offffffffffffffffffo',
+  '....offffseffffffseffffo',
+  '.oo.offffeefwppwfeeffffo',
+  'oddoofffccffwmmwffccfffo',
+  'offfoddffffwmwwmwffffddo',
+  '.offoffffffwwwwwwffffffo',
+  '.offoddffffwwwwwwffffddo',
+  '.offoffffffwwwwwwffffffo',
+  '.offoddffffwwwwwwffffddo',
+  '.offoofffffwwwwwwfffffo.',
+  '.offo.offfwwwwwwwwfffo..',
+  '..oo...oooooooooooooo...',
+]);
+
+/// The hero with its eyes closed, for blinking. The same size as [characterArt].
+const characterBlinkArt = PixelArt([
+  '........o..........o....',
+  '.......ofo........ofo...',
+  '.......opfoooooooofpo...',
+  '......ofpffffffffffpfo..',
+  '......offfdfdffdfdfffo..',
+  '.....offffffdffdffffffo.',
+  '.....offffffffffffffffo.',
+  '....offffffffffffffffffo',
+  '....offffeeffffffeeffffo',
+  '.oo.offfeffewppweffefffo',
+  'oddoofffccffwmmwffccfffo',
+  'offfoddffffwmwwmwffffddo',
+  '.offoffffffwwwwwwffffffo',
+  '.offoddffffwwwwwwffffddo',
+  '.offoffffffwwwwwwffffffo',
+  '.offoddffffwwwwwwffffddo',
+  '.offoofffffwwwwwwfffffo.',
+  '.offo.offfwwwwwwwwfffo..',
+  '..oo...oooooooooooooo...',
 ]);
 
 /// i blade, l blade highlight, g guard, h handle.

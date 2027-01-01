@@ -8,8 +8,8 @@ class HealthBar extends PositionComponent {
   /// How full the bar is, from 0 to 1.
   final double Function() fraction;
 
-  static final Paint _border = Paint()..color = const Color(0xFF2E2A3B);
-  static final Paint _empty = Paint()..color = const Color(0xFF6B6478);
+  static final Paint _border = Paint()..color = const Color(0xFF4A3A34);
+  static final Paint _empty = Paint()..color = const Color(0xFF9A8878);
   static final Paint _full = Paint()..color = const Color(0xFFE5526A);
 
   @override
