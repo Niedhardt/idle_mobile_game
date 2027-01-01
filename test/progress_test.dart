@@ -19,6 +19,26 @@ void main() {
       expect(progress.kills, Balance.guaranteedGoldKills + 1);
     });
 
+    test('slimes also drop gel of every weaker colour', () {
+      final progress = Progress()
+        ..collectDrops(SlimeColor.purple, _FixedRandom(0.99));
+      expect(
+        progress.gels[SlimeColor.purple],
+        Balance.slimes[SlimeColor.purple]!.gel,
+      );
+      for (final weaker in [
+        SlimeColor.green,
+        SlimeColor.blue,
+        SlimeColor.red,
+      ]) {
+        expect(progress.gels[weaker], Balance.weakerGel);
+      }
+
+      final green = Progress()
+        ..collectDrops(SlimeColor.green, _FixedRandom(0.99));
+      expect(green.gels[SlimeColor.blue], 0, reason: 'nothing stronger');
+    });
+
     test('after that, gold drops at the gold chance', () {
       final progress = Progress()..kills = Balance.guaranteedGoldKills;
       final random = Random(1);
@@ -144,7 +164,8 @@ void main() {
   test('kills give gel of their own colour and experience', () {
     final progress = Progress()..collectDrops(SlimeColor.red, Random(1));
     expect(progress.gels[SlimeColor.red], Balance.slimes[SlimeColor.red]!.gel);
-    expect(progress.gels[SlimeColor.green], 0);
+    expect(progress.gels[SlimeColor.green], Balance.weakerGel);
+    expect(progress.gels[SlimeColor.purple], 0);
     expect(progress.experience, Balance.slimes[SlimeColor.red]!.experience);
   });
 }

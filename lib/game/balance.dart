@@ -74,6 +74,11 @@ abstract final class Balance {
   /// The player level that unlocks the blacksmith.
   static const int blacksmithLevel = 5;
 
+  /// Every slime also drops this much gel of each weaker colour, so a hero
+  /// on the last stage still gets every colour. A slime's own stage gives
+  /// far more of its colour.
+  static const int weakerGel = 1;
+
   // Blacksmith.
 
   /// What one bar of each colour costs in gel of the same colour, and how

@@ -176,13 +176,10 @@ class Progress {
   int collectDrops(SlimeColor color, Random random) {
     final stats = Balance.slimes[color]!;
     kills++;
-    // More gel than a whole number gives the rest as a chance of one more.
-    final gel = stats.gel * heroValueOf(HeroUpgrade.gel);
-    var dropped = gel.floor();
-    if (gel > dropped && random.nextDouble() < gel - dropped) {
-      dropped++;
+    _dropGel(color, stats.gel, random);
+    for (final weaker in SlimeColor.values.take(color.index)) {
+      _dropGel(weaker, Balance.weakerGel, random);
     }
-    gels[color] = gels[color]! + dropped;
     experience += stats.experience;
     final dropsGold =
         kills <= Balance.guaranteedGoldKills ||
@@ -192,6 +189,17 @@ class Progress {
         : 0;
     gold += droppedGold;
     return droppedGold;
+  }
+
+  /// Adds [amount] gel of [color], with the hero's gel upgrade.
+  void _dropGel(SlimeColor color, int amount, Random random) {
+    // More gel than a whole number gives the rest as a chance of one more.
+    final gel = amount * heroValueOf(HeroUpgrade.gel);
+    var dropped = gel.floor();
+    if (gel > dropped && random.nextDouble() < gel - dropped) {
+      dropped++;
+    }
+    gels[color] = gels[color]! + dropped;
   }
 
   // The blacksmith's upgrades.
