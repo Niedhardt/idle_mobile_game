@@ -10,7 +10,6 @@ import 'package:idle_mobile_game/game/model/battle.dart';
 import 'package:idle_mobile_game/game/model/game_save.dart';
 import 'package:idle_mobile_game/game/model/offline.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
-import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/ui/popup.dart';
 import 'package:idle_mobile_game/game/ui/welcome_back_popup.dart';
 
@@ -85,12 +84,12 @@ void main() {
   test('the circles transmute at half speed while away', () {
     final (progress, battle) = newGame();
     progress.materials[GameMaterial.greenGel] = 1000;
-    progress.transmuter.select(SlimeColor.green);
+    progress.transmuter.select(GameMaterial.greenGel);
     final report = away(progress, battle, const Duration(hours: 2))!;
     // 1 hour of transmuting.
-    final bars = (3600 / Balance.bars[SlimeColor.green]!.seconds).floor();
-    expect(report.bars[SlimeColor.green], bars);
-    expect(progress.transmuter.bars[SlimeColor.green], bars);
+    final orbs = (3600 / Balance.orbs[GameMaterial.greenGel]!.seconds).floor();
+    expect(report.orbs[GameMaterial.greenGel], orbs);
+    expect(progress.transmuter.orbs[GameMaterial.greenGel], orbs);
   });
 
   test('the hero ends on the highest stage it cleared, with full health', () {

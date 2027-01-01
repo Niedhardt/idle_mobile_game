@@ -4,48 +4,45 @@ import 'slime_color.dart';
 /// What gold can be spent on.
 enum Upgrade { damage, attackSpeed, health, targets, maxEnemies }
 
-/// Upgrades to the transmutationist, paid with materials at first and bars
+/// Upgrades to the transmutationist, paid with materials at first and orbs
 /// later.
-enum TransmuteUpgrade { transmutingSpeed, nextBar, circles }
+enum TransmuteUpgrade { transmutingSpeed, nextColour, circles, fewerMaterials }
 
-/// Upgrades to the hero, paid with bars.
+/// Upgrades to the hero, paid with orbs.
 enum HeroUpgrade { damage, health, gold, materials, fingerDamage, fingerSize }
 
-enum Resource { material, bar }
+enum Resource { material, orb }
 
-/// A price in one material, or in bars of one colour.
+/// An amount of one material, or of orbs of one material.
 class Cost {
-  const Cost.material(GameMaterial this.material, this.amount)
-    : resource = Resource.material,
-      barColor = null;
+  const Cost.material(this.material, this.amount)
+    : resource = Resource.material;
 
-  const Cost.bars(SlimeColor this.barColor, this.amount)
-    : resource = Resource.bar,
-      material = null;
+  const Cost.orbs(this.material, this.amount) : resource = Resource.orb;
 
   final Resource resource;
 
-  /// The material, when [resource] is a material.
-  final GameMaterial? material;
-
-  /// The colour of bar, when [resource] is bars.
-  final SlimeColor? barColor;
+  /// The material, or the material the orbs are made of.
+  final GameMaterial material;
   final int amount;
 
-  /// The colour of the material or bar.
-  SlimeColor get color => material?.color ?? barColor!;
+  /// The colour of the material or orb.
+  SlimeColor get color => material.color;
 
   @override
   bool operator ==(Object other) =>
       other is Cost &&
       other.resource == resource &&
       other.material == material &&
-      other.barColor == barColor &&
       other.amount == amount;
 
   @override
-  int get hashCode => Object.hash(resource, material, barColor, amount);
+  int get hashCode => Object.hash(resource, material, amount);
 
   @override
-  String toString() => '$amount ${material?.name ?? '${barColor!.name} bars'}';
+  String toString() =>
+      '$amount ${material.name}${resource == Resource.orb ? ' orbs' : ''}';
 }
+
+/// A price: one or more costs, paid together.
+typedef Price = List<Cost>;

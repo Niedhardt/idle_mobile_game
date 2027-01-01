@@ -1,11 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import '../components/pixel_art.dart';
-import '../components/monster_component.dart';
 import '../format.dart';
 import '../idle_game.dart';
 import '../model/game_material.dart';
-import '../model/slime_color.dart';
 import 'popup.dart';
 import 'resources_popup.dart';
 
@@ -104,13 +102,13 @@ class WelcomeBackPopup extends StatelessWidget {
               materialNames[material]!,
               '+${formatAmount(report.materials[material]!)}',
             ),
-        for (final color in SlimeColor.values)
-          if (report.bars[color]! > 0)
+        for (final material in GameMaterial.values)
+          if (report.orbs[material]! > 0)
             row(
-              'bar-${color.name}',
-              PixelArtIcon(barArt, MonsterComponent.paletteFor(color)),
-              barNames[color]!,
-              '+${formatAmount(report.bars[color]!)}',
+              'orb-${material.name}',
+              orbIcon(material),
+              orbName(material),
+              '+${formatAmount(report.orbs[material]!)}',
             ),
       ],
     );

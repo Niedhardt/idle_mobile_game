@@ -33,9 +33,11 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
     `pixel_art.dart` and drawing in `components/monster_component.dart`.
   - `components/`: how things are drawn. Pixel art is text in `pixel_art.dart`.
   - `model/transmuter.dart` and `ui/transmutationist_view.dart`: the
-    transmutationist, which turns materials into bars. It was called the
-    blacksmith, with smelting and furnaces, before save version 8; old saves
-    still load. The blacksmith button is locked until it is designed.
+    transmutationist, which turns each material into orbs of that material.
+    It was the blacksmith, with smelting, furnaces and bars, before save
+    versions 8 and 9; old saves still load. Prices are a `Price`: one or more
+    `Cost`s paid together. The blacksmith button is locked until it is
+    designed.
   - `ui/`: popups, built as Flutter widgets and shown as Flame overlays. They
     are registered in `IdleGame.widgetFor`. Menus with many options go here,
     not on the main screen.

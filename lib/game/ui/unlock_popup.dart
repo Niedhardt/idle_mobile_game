@@ -68,7 +68,7 @@ const Map<Unlock, UnlockInfo> unlockInfo = {
   Unlock.transmutationist: (
     name: 'Transmutationist',
     description:
-        'Transmute materials into bars, and spend the bars on upgrades for '
+        'Transmute materials into orbs, and spend the orbs on upgrades for '
         'the transmutationist and the hero.',
     art: flaskIconArt,
     overlay: TransmutationistView.id,

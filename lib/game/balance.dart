@@ -1,6 +1,5 @@
 import 'model/game_material.dart';
 import 'model/monster.dart';
-import 'model/slime_color.dart';
 import 'model/upgrade.dart';
 
 /// Every number that decides how hard the game is, in one place.
@@ -116,71 +115,132 @@ abstract final class Balance {
 
   // Transmutationist.
 
-  /// The materials one bar of each colour is transmuted from, and how
-  /// long it takes.
-  static const Map<SlimeColor, BarStats> bars = {
-    SlimeColor.green: BarStats(
-      materials: {GameMaterial.greenGel: 20},
-      seconds: 300,
-    ),
-    // From blue on, bars also need wings from the bats, one colour weaker.
-    SlimeColor.blue: BarStats(
-      materials: {GameMaterial.blueGel: 30, GameMaterial.greenWing: 5},
-      seconds: 600,
-    ),
-    SlimeColor.red: BarStats(
-      materials: {GameMaterial.redGel: 40, GameMaterial.blueWing: 5},
-      seconds: 1200,
-    ),
-    SlimeColor.purple: BarStats(
-      materials: {GameMaterial.purpleGel: 50, GameMaterial.redWing: 5},
-      seconds: 2400,
-    ),
+  /// How much material one orb of each material takes, and how long it
+  /// takes. Higher materials always need more: wings more than gel, and
+  /// stronger colours more than weaker ones. Wing orbs take twice as long as
+  /// gel orbs of the same colour.
+  static const Map<GameMaterial, OrbStats> orbs = {
+    GameMaterial.greenGel: OrbStats(materials: 20, seconds: 300),
+    GameMaterial.blueGel: OrbStats(materials: 30, seconds: 600),
+    GameMaterial.redGel: OrbStats(materials: 40, seconds: 1200),
+    GameMaterial.purpleGel: OrbStats(materials: 50, seconds: 2400),
+    GameMaterial.greenWing: OrbStats(materials: 60, seconds: 600),
+    GameMaterial.blueWing: OrbStats(materials: 70, seconds: 1200),
+    GameMaterial.redWing: OrbStats(materials: 80, seconds: 2400),
+    GameMaterial.purpleWing: OrbStats(materials: 90, seconds: 4800),
   };
+
+  /// How much each level of the upgrade for fewer materials takes off, as a
+  /// share of an orb's materials. An orb always needs at least 1.
+  static const double fewerMaterialsStep = 0.05;
 
   /// Circles the transmutationist starts with.
   static const int startingCircles = 1;
 
-  /// How much one tap on the circle takes off the bars, as a share of a
-  /// bar's time.
+  /// How much one tap on the circle takes off the orbs, as a share of an
+  /// orb's time.
   static const double transmuteTapShare = 0.005;
 
   /// The price of each level of the transmutationist's upgrades. The number of
   /// prices is the highest level. The first levels cost materials, later ones
-  /// bars.
-  static const Map<TransmuteUpgrade, List<Cost>> transmuteUpgrades = {
+  /// orbs. From blue on, prices also take a few wing orbs one colour weaker.
+  static const Map<TransmuteUpgrade, List<Price>> transmuteUpgrades = {
     TransmuteUpgrade.transmutingSpeed: [
-      Cost.material(GameMaterial.greenGel, 100),
-      Cost.material(GameMaterial.greenGel, 200),
-      Cost.material(GameMaterial.greenGel, 400),
-      Cost.bars(SlimeColor.green, 10),
-      Cost.bars(SlimeColor.green, 20),
-      Cost.bars(SlimeColor.green, 35),
-      Cost.bars(SlimeColor.blue, 10),
-      Cost.bars(SlimeColor.blue, 20),
-      Cost.bars(SlimeColor.blue, 35),
-      Cost.bars(SlimeColor.blue, 50),
-      Cost.bars(SlimeColor.red, 10),
-      Cost.bars(SlimeColor.red, 15),
-      Cost.bars(SlimeColor.red, 25),
-      Cost.bars(SlimeColor.red, 35),
-      Cost.bars(SlimeColor.red, 45),
-      Cost.bars(SlimeColor.purple, 10),
-      Cost.bars(SlimeColor.purple, 15),
-      Cost.bars(SlimeColor.purple, 25),
-      Cost.bars(SlimeColor.purple, 35),
-      Cost.bars(SlimeColor.purple, 45),
+      [Cost.material(GameMaterial.greenGel, 100)],
+      [Cost.material(GameMaterial.greenGel, 200)],
+      [Cost.material(GameMaterial.greenGel, 400)],
+      [Cost.orbs(GameMaterial.greenGel, 10)],
+      [Cost.orbs(GameMaterial.greenGel, 20)],
+      [Cost.orbs(GameMaterial.greenGel, 35)],
+      [
+        Cost.orbs(GameMaterial.blueGel, 10),
+        Cost.orbs(GameMaterial.greenWing, 2),
+      ],
+      [
+        Cost.orbs(GameMaterial.blueGel, 20),
+        Cost.orbs(GameMaterial.greenWing, 4),
+      ],
+      [
+        Cost.orbs(GameMaterial.blueGel, 35),
+        Cost.orbs(GameMaterial.greenWing, 7),
+      ],
+      [
+        Cost.orbs(GameMaterial.blueGel, 50),
+        Cost.orbs(GameMaterial.greenWing, 10),
+      ],
+      [Cost.orbs(GameMaterial.redGel, 10), Cost.orbs(GameMaterial.blueWing, 2)],
+      [Cost.orbs(GameMaterial.redGel, 15), Cost.orbs(GameMaterial.blueWing, 3)],
+      [Cost.orbs(GameMaterial.redGel, 25), Cost.orbs(GameMaterial.blueWing, 5)],
+      [Cost.orbs(GameMaterial.redGel, 35), Cost.orbs(GameMaterial.blueWing, 7)],
+      [Cost.orbs(GameMaterial.redGel, 45), Cost.orbs(GameMaterial.blueWing, 9)],
+      [
+        Cost.orbs(GameMaterial.purpleGel, 10),
+        Cost.orbs(GameMaterial.redWing, 2),
+      ],
+      [
+        Cost.orbs(GameMaterial.purpleGel, 15),
+        Cost.orbs(GameMaterial.redWing, 3),
+      ],
+      [
+        Cost.orbs(GameMaterial.purpleGel, 25),
+        Cost.orbs(GameMaterial.redWing, 5),
+      ],
+      [
+        Cost.orbs(GameMaterial.purpleGel, 35),
+        Cost.orbs(GameMaterial.redWing, 7),
+      ],
+      [
+        Cost.orbs(GameMaterial.purpleGel, 45),
+        Cost.orbs(GameMaterial.redWing, 9),
+      ],
     ],
-    // Each level unlocks the next colour of bar: blue, red, then purple.
-    TransmuteUpgrade.nextBar: [
-      Cost.bars(SlimeColor.green, 25),
-      Cost.bars(SlimeColor.blue, 40),
-      Cost.bars(SlimeColor.red, 60),
+    // Each level unlocks the next colour of orb: blue, red, then purple.
+    TransmuteUpgrade.nextColour: [
+      [Cost.orbs(GameMaterial.greenGel, 25)],
+      [
+        Cost.orbs(GameMaterial.blueGel, 40),
+        Cost.orbs(GameMaterial.greenWing, 8),
+      ],
+      [
+        Cost.orbs(GameMaterial.redGel, 60),
+        Cost.orbs(GameMaterial.blueWing, 12),
+      ],
     ],
     TransmuteUpgrade.circles: [
-      Cost.bars(SlimeColor.blue, 50),
-      Cost.bars(SlimeColor.red, 80),
-      Cost.bars(SlimeColor.purple, 120),
+      [
+        Cost.orbs(GameMaterial.blueGel, 50),
+        Cost.orbs(GameMaterial.greenWing, 10),
+      ],
+      [
+        Cost.orbs(GameMaterial.redGel, 80),
+        Cost.orbs(GameMaterial.blueWing, 16),
+      ],
+      [
+        Cost.orbs(GameMaterial.purpleGel, 120),
+        Cost.orbs(GameMaterial.redWing, 24),
+      ],
+    ],
+    TransmuteUpgrade.fewerMaterials: [
+      [Cost.orbs(GameMaterial.greenGel, 15)],
+      [Cost.orbs(GameMaterial.greenGel, 30)],
+      [
+        Cost.orbs(GameMaterial.blueGel, 15),
+        Cost.orbs(GameMaterial.greenWing, 3),
+      ],
+      [
+        Cost.orbs(GameMaterial.blueGel, 30),
+        Cost.orbs(GameMaterial.greenWing, 6),
+      ],
+      [Cost.orbs(GameMaterial.redGel, 15), Cost.orbs(GameMaterial.blueWing, 3)],
+      [Cost.orbs(GameMaterial.redGel, 30), Cost.orbs(GameMaterial.blueWing, 6)],
+      [
+        Cost.orbs(GameMaterial.purpleGel, 15),
+        Cost.orbs(GameMaterial.redWing, 3),
+      ],
+      [
+        Cost.orbs(GameMaterial.purpleGel, 30),
+        Cost.orbs(GameMaterial.redWing, 6),
+      ],
     ],
   };
 
@@ -188,7 +248,7 @@ abstract final class Balance {
   /// share of the starting speed.
   static const double transmutingSpeedStep = 0.05;
 
-  // Hero upgrades, paid with bars.
+  // Hero upgrades, paid with orbs.
 
   /// What one level adds. Damage, health, gold and materials are
   /// shares: 0.1 is
@@ -203,9 +263,10 @@ abstract final class Balance {
     HeroUpgrade.fingerSize: 3,
   };
 
-  /// The bars the first level costs. Each level costs [heroUpgradeCostGrowth]
-  /// times more, and every [heroLevelsPerColour] levels the price moves to
-  /// the next colour of bar and starts over.
+  /// The gel orbs the first level costs. Each level costs
+  /// [heroUpgradeCostGrowth] times more, and every [heroLevelsPerColour]
+  /// levels the price moves to the next colour and starts over. From blue on,
+  /// it also takes [heroWingShare] as many wing orbs one colour weaker.
   static const Map<HeroUpgrade, int> heroUpgradeCosts = {
     HeroUpgrade.damage: 3,
     HeroUpgrade.health: 3,
@@ -216,6 +277,7 @@ abstract final class Balance {
   };
   static const double heroUpgradeCostGrowth = 1.2;
   static const int heroLevelsPerColour = 10;
+  static const double heroWingShare = 0.2;
 
   // Gold.
 
@@ -304,11 +366,12 @@ class EnemyStats {
   final int experience;
 }
 
-class BarStats {
-  const BarStats({required this.materials, required this.seconds});
+class OrbStats {
+  const OrbStats({required this.materials, required this.seconds});
 
-  /// The materials one bar takes, and how much of each.
-  final Map<GameMaterial, int> materials;
+  /// How much of its material one orb takes, before the upgrade for fewer
+  /// materials.
+  final int materials;
   final double seconds;
 }
 

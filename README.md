@@ -7,15 +7,16 @@ stages 1 to 13 in a meadow, and bats on 14 to 26 in a cave. The player helps by 
 them. Gold buys upgrades. Monsters drop materials: each kind of monster drops
 its own, gel from slimes and wings from bats, in four colours. Every kill gives experience, which raises the player level.
 At player level 5 the transmutationist unlocks: a robed cat who transmutes
-materials into bars in glowing circles, one after another, even while the
-player is in the battle. Materials and bars pay for transmutationist upgrades
-(faster transmuting, new colours of bar, more circles) and hero upgrades (damage, health, gold, materials and the finger).
+each material into orbs of its own, such as green gel into green gel orbs, in
+glowing circles, one after another, even while the player is in the battle.
+Materials and orbs pay for transmutationist upgrades (faster transmuting, the
+next colour, more circles, fewer materials per orb) and hero upgrades (damage, health, gold, materials and the finger).
 The game saves itself on the device, and keeps playing at half speed while it
 is closed, for up to 24 hours. With Auto off, the hero stays on the chosen
 stage while the game is closed, so the player can farm one material. Tapping
 the player level shows all of the player's stats. When something new unlocks,
 such as the transmutationist, a popup tells the player, and Go takes them there. The
-blacksmith comes later and will use the bars.
+blacksmith comes later.
 
 ## Running it
 

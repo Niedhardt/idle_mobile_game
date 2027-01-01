@@ -67,7 +67,7 @@ class IdleGame extends FlameGame {
       TransmutationistView.id: (context, game) =>
           TransmutationistView(game: game),
       ResourcesPopup.transmutationistId: (context, game) =>
-          ResourcesPopup(game: game, withBars: true),
+          ResourcesPopup(game: game, withOrbs: true),
     },
   );
 
@@ -284,7 +284,7 @@ class IdleGame extends FlameGame {
         position: Vector2(268, barMiddle),
         size: Vector2(42, 32),
         anchor: Anchor.centerLeft,
-        // The blacksmith will use the bars. It is not designed yet.
+        // The blacksmith is not designed yet.
         locked: () => '',
         onLocked: () => _notice('The blacksmith comes later'),
         onPressed: () {},

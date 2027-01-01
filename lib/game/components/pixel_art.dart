@@ -355,6 +355,33 @@ const pawIconArt = PixelArt([
   '..........',
 ]);
 
+/// An orb of gel, made by the transmutationist. o outline, b orb, l shine.
+/// Drawn with a slime colour's palette.
+const gelOrbArt = PixelArt([
+  '..oooooo..',
+  '.obllbbbo.',
+  'obllbbbbbo',
+  'oblbbbbbbo',
+  'obbbbbbbbo',
+  'obbbbbbbbo',
+  'obbbbbbbbo',
+  '.obbbbbbo.',
+  '..oooooo..',
+]);
+
+/// An orb of wings, with a white wing inside. w wing.
+const wingOrbArt = PixelArt([
+  '..oooooo..',
+  '.obllbbbo.',
+  'obllbbbbbo',
+  'oblbbbwwbo',
+  'obbbwwwwbo',
+  'obwwwwwbbo',
+  'obbwbwbbbo',
+  '.obbbbbbo.',
+  '..oooooo..',
+]);
+
 /// o outline, b bar, l highlight. Drawn with a slime colour's palette.
 const barArt = PixelArt([
   '..oooooo..',

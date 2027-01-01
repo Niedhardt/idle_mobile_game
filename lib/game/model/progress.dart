@@ -48,14 +48,19 @@ class Progress {
     // with smelting speed and furnaces.
     const oldNames = {
       TransmuteUpgrade.transmutingSpeed: 'smeltingSpeed',
-      TransmuteUpgrade.nextBar: 'nextBar',
+      TransmuteUpgrade.nextColour: 'nextBar',
+      TransmuteUpgrade.fewerMaterials: 'fewerMaterials',
       TransmuteUpgrade.circles: 'furnaces',
     };
     final transmutationist = json['transmutationist'];
     final blacksmith = json['blacksmith'];
     for (final upgrade in TransmuteUpgrade.values) {
+      // Next colour was called next bar before version 9.
       final level = transmutationist is Map
-          ? read(transmutationist[upgrade.name])
+          ? read(
+              transmutationist[upgrade.name] ??
+                  transmutationist[oldNames[upgrade]],
+            )
           : blacksmith is Map
           ? read(blacksmith[oldNames[upgrade]])
           : 0;
@@ -83,7 +88,7 @@ class Progress {
         transmuter,
         materials: progress.materials,
         circles: progress.circleCount,
-        unlockedBars: progress.unlockedBars,
+        unlockedColours: progress.unlockedColours,
       );
     }
     progress._applyTransmuter();
@@ -97,7 +102,7 @@ class Progress {
     for (final material in GameMaterial.values) material: 0,
   };
 
-  /// The transmutationist's circles and the bars they made.
+  /// The transmutationist's circles and the orbs they made.
   late Transmuter transmuter = Transmuter(materials: materials);
 
   /// All experience ever gained. It never goes down.
@@ -235,7 +240,7 @@ class Progress {
       _transmuteLevels[upgrade] ?? 0;
 
   /// The price of the next level, or null when there is none.
-  Cost? transmuteCostOf(TransmuteUpgrade upgrade) {
+  Price? transmuteCostOf(TransmuteUpgrade upgrade) {
     final costs = Balance.transmuteUpgrades[upgrade]!;
     final level = transmuteLevelOf(upgrade);
     return level < costs.length ? costs[level] : null;
@@ -260,12 +265,20 @@ class Progress {
   int get circleCount =>
       Balance.startingCircles + transmuteLevelOf(TransmuteUpgrade.circles);
 
-  /// How many colours of bar can be transmuted, starting with green.
-  int get unlockedBars => 1 + transmuteLevelOf(TransmuteUpgrade.nextBar);
+  /// How many colours of orb can be made, starting with green.
+  int get unlockedColours => 1 + transmuteLevelOf(TransmuteUpgrade.nextColour);
+
+  /// The share of an orb's materials needed with [level] of the upgrade for
+  /// fewer materials.
+  static double materialShareAt(int level) =>
+      1 - Balance.fewerMaterialsStep * level;
 
   void _applyTransmuter() {
     transmuter
-      ..unlockedBars = unlockedBars
+      ..unlockedColours = unlockedColours
+      ..materialShare = materialShareAt(
+        transmuteLevelOf(TransmuteUpgrade.fewerMaterials),
+      )
       ..speed = transmutingSpeedAt(
         transmuteLevelOf(TransmuteUpgrade.transmutingSpeed),
       )
@@ -291,7 +304,7 @@ class Progress {
       heroValueAt(upgrade, heroLevelOf(upgrade));
 
   /// The price of the next level, or null when there is none.
-  Cost? heroCostOf(HeroUpgrade upgrade) {
+  Price? heroCostOf(HeroUpgrade upgrade) {
     final level = heroLevelOf(upgrade);
     if (level >= heroMaxLevel) {
       return null;
@@ -300,7 +313,20 @@ class Progress {
     final amount =
         Balance.heroUpgradeCosts[upgrade]! *
         pow(Balance.heroUpgradeCostGrowth, level % Balance.heroLevelsPerColour);
-    return Cost.bars(color, amount.round());
+    final orbs = amount.round();
+    final gel = GameMaterial.values.firstWhere(
+      (m) => m.color == color && m.kind == MonsterKind.slime,
+    );
+    if (color == SlimeColor.green) {
+      return [Cost.orbs(gel, orbs)];
+    }
+    final wing = GameMaterial.values.firstWhere(
+      (m) => m.color.index == color.index - 1 && m.kind == MonsterKind.bat,
+    );
+    return [
+      Cost.orbs(gel, orbs),
+      Cost.orbs(wing, max(1, (orbs * Balance.heroWingShare).round())),
+    ];
   }
 
   /// Returns whether the player could afford it.
@@ -314,23 +340,23 @@ class Progress {
     return true;
   }
 
-  // Paying with materials or bars.
+  // Paying with materials or orbs.
 
   /// How much the player has of what [cost] asks for.
-  int amountOf(Cost cost) => switch (cost.resource) {
-    Resource.material => materials[cost.material]!,
-    Resource.bar => transmuter.bars[cost.barColor]!,
+  int amountOf(Cost cost) => _store(cost)[cost.material]!;
+
+  Map<GameMaterial, int> _store(Cost cost) => switch (cost.resource) {
+    Resource.material => materials,
+    Resource.orb => transmuter.orbs,
   };
 
-  bool canPay(Cost cost) => amountOf(cost) >= cost.amount;
+  bool canPay(Price price) =>
+      price.every((cost) => amountOf(cost) >= cost.amount);
 
-  void _pay(Cost cost) {
-    switch (cost.resource) {
-      case Resource.material:
-        materials[cost.material!] = materials[cost.material]! - cost.amount;
-      case Resource.bar:
-        transmuter.bars[cost.barColor!] =
-            transmuter.bars[cost.barColor]! - cost.amount;
+  void _pay(Price price) {
+    for (final cost in price) {
+      final store = _store(cost);
+      store[cost.material] = store[cost.material]! - cost.amount;
     }
   }
 }

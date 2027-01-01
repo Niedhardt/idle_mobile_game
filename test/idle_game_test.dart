@@ -40,6 +40,8 @@ void main() {
       robedCatArt,
       robedCatBlinkArt,
       wizardHatArt,
+      gelOrbArt,
+      wingOrbArt,
       moreIconArt,
       padlockArt,
     ]) {

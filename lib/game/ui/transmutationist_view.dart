@@ -10,6 +10,7 @@ import '../components/monster_component.dart';
 import '../format.dart';
 import '../idle_game.dart';
 import '../model/game_material.dart';
+import '../model/monster.dart';
 import '../model/progress.dart';
 import '../model/slime_color.dart';
 import '../model/transmuter.dart';
@@ -53,10 +54,10 @@ class _TransmutationistViewState extends State<TransmutationistView>
   @override
   void initState() {
     super.initState();
-    _transmuter.onBarDone = (color) => _rising.add(
+    _transmuter.onOrbDone = (orb) => _rising.add(
       _Rising(
-        '+1 ${barNames[color]}',
-        MonsterComponent.paletteFor(color)['o']!,
+        '+1 ${orbName(orb)}',
+        MonsterComponent.paletteFor(orb.color)['o']!,
       ),
     );
     _ticker = createTicker((elapsed) {
@@ -76,7 +77,7 @@ class _TransmutationistViewState extends State<TransmutationistView>
   @override
   void dispose() {
     _ticker.dispose();
-    _transmuter.onBarDone = null;
+    _transmuter.onOrbDone = null;
     super.dispose();
   }
 
@@ -143,7 +144,7 @@ class _TransmutationistViewState extends State<TransmutationistView>
             ),
             PixelIconButton(
               key: const ValueKey('transmutationist-resources'),
-              art: barArt,
+              art: gelOrbArt,
               palette: MonsterComponent.paletteFor(SlimeColor.green),
               width: 64,
               height: 32,
@@ -166,7 +167,7 @@ class _TransmutationistViewState extends State<TransmutationistView>
               painter: _ScenePainter(
                 time: _time,
                 transmuting: _soonestCircle != null,
-                barColor: _transmuter.selected,
+                orb: _transmuter.selected,
                 sinceTap: _sinceTap,
                 rising: _rising,
               ),
@@ -191,7 +192,7 @@ class _TransmutationistViewState extends State<TransmutationistView>
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
         children: [
           _circleStatus(),
-          for (final color in SlimeColor.values) _barRow(color),
+          for (final material in GameMaterial.values) _orbRow(material),
         ],
       ),
       TransmutationistTab.transmuteUpgrades => ListView(
@@ -260,24 +261,19 @@ class _TransmutationistViewState extends State<TransmutationistView>
   }
 
   Widget _circleStatus() {
-    final color = _transmuter.selected;
+    final orb = _transmuter.selected;
     final soonest = _soonestCircle;
     final String status;
-    if (color == null) {
-      status = 'Pick a bar to transmute';
+    if (orb == null) {
+      status = 'Pick an orb to make';
     } else if (soonest != null) {
       status =
-          '${barNames[color]}  ·  '
+          '${orbName(orb)}  ·  '
           '${formatTime(_transmuter.secondsLeft(soonest)!)} left';
     } else {
-      // The first material that is missing.
-      final missing = Balance.bars[color]!.materials.entries.firstWhere(
-        (cost) => _transmuter.materials[cost.key]! < cost.value,
-        orElse: () => Balance.bars[color]!.materials.entries.first,
-      );
       status =
-          'Waiting for ${materialNames[missing.key]!.toLowerCase()}  ·  '
-          '${_transmuter.materials[missing.key]} / ${missing.value}';
+          'Waiting for ${materialNames[orb]!.toLowerCase()}  ·  '
+          '${_transmuter.materials[orb]} / ${_transmuter.materialsFor(orb)}';
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -309,32 +305,28 @@ class _TransmutationistViewState extends State<TransmutationistView>
     );
   }
 
-  Widget _barRow(SlimeColor color) {
-    final stats = Balance.bars[color]!;
-    final unlocked = _transmuter.isUnlocked(color);
-    final selected = _transmuter.selected == color;
+  Widget _orbRow(GameMaterial orb) {
+    final stats = Balance.orbs[orb]!;
+    final unlocked = _transmuter.isUnlocked(orb);
+    final selected = _transmuter.selected == orb;
     return PopupRow(
       child: Row(
         children: [
-          SizedBox(
-            width: 30,
-            child: Center(
-              child: PixelArtIcon(barArt, MonsterComponent.paletteFor(color)),
-            ),
-          ),
+          SizedBox(width: 30, child: Center(child: orbIcon(orb))),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 FitText(
-                  '${barNames[color]}  ·  ${_transmuter.bars[color]}',
+                  '${orbName(orb)}  ·  ${_transmuter.orbs[orb]}',
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 2),
                 FitText(
                   unlocked
-                      ? '${materialsText(stats.materials)}'
+                      ? '${_transmuter.materialsFor(orb)} '
+                            '${materialNames[orb]!.toLowerCase()}'
                             '  ·  ${formatTime(stats.seconds)}'
                       : 'Unlocks with an upgrade',
                   style: const TextStyle(color: softInk),
@@ -344,7 +336,7 @@ class _TransmutationistViewState extends State<TransmutationistView>
           ),
           const SizedBox(width: 6),
           PixelButton(
-            key: ValueKey('transmute-${color.name}'),
+            key: ValueKey('transmute-${orb.name}'),
             label: !unlocked
                 ? 'Locked'
                 : selected
@@ -353,7 +345,7 @@ class _TransmutationistViewState extends State<TransmutationistView>
             width: 84,
             highlighted: selected,
             onTap: unlocked && !selected
-                ? () => setState(() => _transmuter.select(color))
+                ? () => setState(() => _transmuter.select(orb))
                 : null,
           ),
         ],
@@ -408,7 +400,7 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// An upgrade paid with materials or bars: its level, what it gives now and
+/// An upgrade paid with materials or orbs: its level, what it gives now and
 /// next, and a button showing the price.
 class _UpgradeRow extends StatelessWidget {
   const _UpgradeRow({
@@ -429,7 +421,7 @@ class _UpgradeRow extends StatelessWidget {
 
   /// Null at the highest level.
   final String? next;
-  final Cost? cost;
+  final Price? cost;
   final bool canPay;
   final VoidCallback onBuy;
 
@@ -458,18 +450,9 @@ class _UpgradeRow extends StatelessWidget {
           const SizedBox(width: 6),
           PixelButton(
             key: ValueKey(buttonKey),
-            label: cost == null ? 'Max' : formatAmount(cost.amount),
-            icon: cost == null
-                ? null
-                : switch (cost.resource) {
-                    Resource.material => materialIcon(cost.material!, pixel: 2),
-                    Resource.bar => PixelArtIcon(
-                      barArt,
-                      MonsterComponent.paletteFor(cost.color),
-                      pixel: 2,
-                    ),
-                  },
-            width: 84,
+            label: cost == null ? 'Max' : formatAmount(cost.last.amount),
+            icon: cost == null ? null : _priceStart(cost),
+            width: cost != null && cost.length > 1 ? 112 : 84,
             onTap: canPay ? onBuy : null,
           ),
         ],
@@ -478,16 +461,43 @@ class _UpgradeRow extends StatelessWidget {
   }
 }
 
-/// Such as "30 blue gel + 5 green wing".
-String materialsText(Map<GameMaterial, int> materials) => [
-  for (final MapEntry(key: material, value: amount) in materials.entries)
-    '$amount ${materialNames[material]!.toLowerCase()}',
-].join(' + ');
+/// The icon of one cost in a price.
+Widget costIcon(Cost cost) => switch (cost.resource) {
+  Resource.material => materialIcon(cost.material, pixel: 2),
+  Resource.orb => orbIcon(cost.material, pixel: 2),
+};
+
+/// Everything on a price button before its last amount: the icons and
+/// amounts of the other costs, then the last cost's icon. For example the
+/// blue gel orb icon, 10, the green wing orb icon, and then the label 2.
+Widget _priceStart(Price price) => Row(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    for (final cost in price.take(price.length - 1)) ...[
+      costIcon(cost),
+      const SizedBox(width: 3),
+      Text(
+        formatAmount(cost.amount),
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(width: 6),
+    ],
+    costIcon(price.last),
+  ],
+);
+
+const Map<SlimeColor, String> colourNames = {
+  SlimeColor.green: 'Green',
+  SlimeColor.blue: 'Blue',
+  SlimeColor.red: 'Red',
+  SlimeColor.purple: 'Purple',
+};
 
 const Map<TransmuteUpgrade, String> transmuteUpgradeNames = {
   TransmuteUpgrade.transmutingSpeed: 'Transmuting speed',
-  TransmuteUpgrade.nextBar: 'Next bar',
+  TransmuteUpgrade.nextColour: 'Next colour',
   TransmuteUpgrade.circles: 'Circles',
+  TransmuteUpgrade.fewerMaterials: 'Fewer materials',
 };
 
 const Map<HeroUpgrade, String> heroUpgradeNames = {
@@ -503,9 +513,11 @@ String formatTransmuteValue(TransmuteUpgrade upgrade, int level) =>
     switch (upgrade) {
       TransmuteUpgrade.transmutingSpeed =>
         'x${Progress.transmutingSpeedAt(level).toStringAsFixed(1)}',
-      // The newest colour of bar that can be transmuted.
-      TransmuteUpgrade.nextBar => barNames[SlimeColor.values[level]]!,
+      // The newest colour of orb that can be made.
+      TransmuteUpgrade.nextColour => colourNames[SlimeColor.values[level]]!,
       TransmuteUpgrade.circles => '${Balance.startingCircles + level}',
+      TransmuteUpgrade.fewerMaterials =>
+        '-${(level * Balance.fewerMaterialsStep * 100).round()}%',
     };
 
 String formatHeroValue(HeroUpgrade upgrade, double value) => switch (upgrade) {
@@ -530,7 +542,7 @@ class _ScenePainter extends CustomPainter {
   _ScenePainter({
     required this.time,
     required this.transmuting,
-    required this.barColor,
+    required this.orb,
     required this.sinceTap,
     required this.rising,
   });
@@ -547,8 +559,8 @@ class _ScenePainter extends CustomPainter {
   final double time;
   final bool transmuting;
 
-  /// The bar being transmuted, shown floating in the light.
-  final SlimeColor? barColor;
+  /// The orb being made, shown floating in the light.
+  final GameMaterial? orb;
   final double sinceTap;
   final List<_Rising> rising;
 
@@ -638,7 +650,7 @@ class _ScenePainter extends CustomPainter {
     }
   }
 
-  /// The circle glows, with a column of light and the bar floating in it,
+  /// The circle glows, with a column of light and the orb floating in it,
   /// while transmuting. It pulses when tapped.
   void _circle(Canvas canvas) {
     final pulse = max(0.0, 0.15 - sinceTap) * 0.8;
@@ -692,15 +704,16 @@ class _ScenePainter extends CustomPainter {
         rune,
       );
     }
-    final bar = barColor;
-    if (transmuting && bar != null) {
+    final orb = this.orb;
+    if (transmuting && orb != null) {
       final bob = sin(time * 3) * 4;
+      final art = orb.kind == MonsterKind.slime ? gelOrbArt : wingOrbArt;
       _drawArt(
         canvas,
-        barArt,
-        MonsterComponent.paletteFor(bar),
+        art,
+        MonsterComponent.paletteFor(orb.color),
         4,
-        Offset(_center.dx - barArt.width * 2, _center.dy - 70 + bob),
+        Offset(_center.dx - art.width * 2, _center.dy - 80 + bob),
       );
     }
   }

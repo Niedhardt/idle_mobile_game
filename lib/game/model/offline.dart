@@ -4,7 +4,6 @@ import '../balance.dart';
 import 'battle.dart';
 import 'game_material.dart';
 import 'progress.dart';
-import 'slime_color.dart';
 
 /// What the game earned while it was closed.
 class OfflineReport {
@@ -13,7 +12,7 @@ class OfflineReport {
     required this.capped,
     required this.gold,
     required this.materials,
-    required this.bars,
+    required this.orbs,
     required this.experience,
     required this.stageBefore,
     required this.stageAfter,
@@ -31,7 +30,7 @@ class OfflineReport {
 
   /// Materials earned in the battle. The circles may have used some.
   final Map<GameMaterial, int> materials;
-  final Map<SlimeColor, int> bars;
+  final Map<GameMaterial, int> orbs;
   final int experience;
   final int stageBefore;
   final int stageAfter;
@@ -58,7 +57,7 @@ OfflineReport? playOffline({
 
   final gold = progress.gold;
   final materials = Map.of(progress.materials);
-  final bars = Map.of(progress.transmuter.bars);
+  final orbs = Map.of(progress.transmuter.orbs);
   final experience = progress.experience;
   final levelBefore = progress.playerLevel.level;
   final stageBefore = battle.level;
@@ -130,9 +129,9 @@ OfflineReport? playOffline({
     capped: away > Balance.offlineMaxAway,
     gold: progress.gold - gold,
     materials: materialsEarned,
-    bars: {
-      for (final color in SlimeColor.values)
-        color: progress.transmuter.bars[color]! - bars[color]!,
+    orbs: {
+      for (final m in GameMaterial.values)
+        m: progress.transmuter.orbs[m]! - orbs[m]!,
     },
     experience: progress.experience - experience,
     stageBefore: stageBefore,

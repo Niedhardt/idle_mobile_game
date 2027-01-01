@@ -6,21 +6,20 @@ import '../format.dart';
 import '../idle_game.dart';
 import '../model/game_material.dart';
 import '../model/monster.dart';
-import '../model/slime_color.dart';
 import 'popup.dart';
 
-/// The materials the player has, and in the transmutationist also the bars.
+/// The materials the player has, and in the transmutationist also the orbs.
 class ResourcesPopup extends StatefulWidget {
-  const ResourcesPopup({super.key, required this.game, this.withBars = false});
+  const ResourcesPopup({super.key, required this.game, this.withOrbs = false});
 
   /// Opened from the battle: materials only.
   static const String id = 'resources';
 
-  /// Opened from the transmutationist: materials and bars.
+  /// Opened from the transmutationist: materials and orbs.
   static const String transmutationistId = 'transmutationist-resources';
 
   final IdleGame game;
-  final bool withBars;
+  final bool withOrbs;
 
   @override
   State<ResourcesPopup> createState() => _ResourcesPopupState();
@@ -31,7 +30,7 @@ class _ResourcesPopupState extends State<ResourcesPopup>
   @override
   Widget build(BuildContext context) {
     final progress = widget.game.progress;
-    final id = widget.withBars
+    final id = widget.withOrbs
         ? ResourcesPopup.transmutationistId
         : ResourcesPopup.id;
     return Popup(
@@ -46,13 +45,13 @@ class _ResourcesPopupState extends State<ResourcesPopup>
             materialNames[material]!,
             progress.materials[material]!,
           ),
-        if (widget.withBars)
-          for (final color in SlimeColor.values)
+        if (widget.withOrbs)
+          for (final material in GameMaterial.values)
             _row(
-              'bar-${color.name}',
-              PixelArtIcon(barArt, MonsterComponent.paletteFor(color)),
-              barNames[color]!,
-              progress.transmuter.bars[color]!,
+              'orb-${material.name}',
+              orbIcon(material),
+              orbName(material),
+              progress.transmuter.orbs[material]!,
             ),
       ],
     );
@@ -105,9 +104,15 @@ Widget materialIcon(GameMaterial material, {double pixel = 3}) => PixelArtIcon(
   pixel: pixel,
 );
 
-const Map<SlimeColor, String> barNames = {
-  SlimeColor.green: 'Green bar',
-  SlimeColor.blue: 'Blue bar',
-  SlimeColor.red: 'Red bar',
-  SlimeColor.purple: 'Purple bar',
-};
+/// Such as "Green gel orb".
+String orbName(GameMaterial material) => '${materialNames[material]} orb';
+
+/// The picture of an orb of [material], in its colour.
+Widget orbIcon(GameMaterial material, {double pixel = 3}) => PixelArtIcon(
+  switch (material.kind) {
+    MonsterKind.slime => gelOrbArt,
+    MonsterKind.bat => wingOrbArt,
+  },
+  MonsterComponent.paletteFor(material.color),
+  pixel: pixel,
+);

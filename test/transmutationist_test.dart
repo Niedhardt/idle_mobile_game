@@ -6,7 +6,6 @@ import 'package:idle_mobile_game/game/components/pixel_art.dart';
 import 'package:idle_mobile_game/game/idle_game.dart';
 import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/player_level.dart';
-import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/model/unlock.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
 import 'package:idle_mobile_game/game/ui/transmutationist_view.dart';
@@ -16,7 +15,7 @@ import 'package:idle_mobile_game/game/ui/unlock_popup.dart';
 import 'package:idle_mobile_game/game/ui/welcome_back_popup.dart';
 
 void main() {
-  final green = Balance.bars[SlimeColor.green]!;
+  final green = Balance.orbs[GameMaterial.greenGel]!;
 
   /// Gives the experience to reach the transmutationist's player level.
   void reachTransmutationist(IdleGame game) {
@@ -104,14 +103,13 @@ void main() {
   ) async {
     final game = await openTransmutationist(tester);
     final transmuter = game.progress.transmuter;
-    expect(textOf(tester, 'circle-status'), 'Pick a bar to transmute');
+    expect(textOf(tester, 'circle-status'), 'Pick an orb to make');
 
-    game.progress.materials[GameMaterial.greenGel] =
-        green.materials[GameMaterial.greenGel]!;
-    await tapKey(tester, 'transmute-green');
-    expect(transmuter.selected, SlimeColor.green);
+    game.progress.materials[GameMaterial.greenGel] = green.materials;
+    await tapKey(tester, 'transmute-greenGel');
+    expect(transmuter.selected, GameMaterial.greenGel);
     expect(transmuter.isTransmuting(0), isTrue);
-    expect(textOf(tester, 'circle-status'), startsWith('Green bar'));
+    expect(textOf(tester, 'circle-status'), startsWith('Green gel orb'));
 
     // Tapping the circle helps a little.
     final before = transmuter.secondsLeft(0)!;
@@ -119,38 +117,37 @@ void main() {
     expect(transmuter.secondsLeft(0)!, lessThan(before - 0.4));
 
     // Bars that are locked cannot be picked.
-    await tapKey(tester, 'transmute-blue');
-    expect(transmuter.selected, SlimeColor.green);
+    await tapKey(tester, 'transmute-blueGel');
+    expect(transmuter.selected, GameMaterial.greenGel);
   });
 
   testWidgets('transmuting keeps going in the battle', (tester) async {
     final game = await openTransmutationist(tester);
-    game.progress.materials[GameMaterial.greenGel] =
-        green.materials[GameMaterial.greenGel]!;
-    await tapKey(tester, 'transmute-green');
+    game.progress.materials[GameMaterial.greenGel] = green.materials;
+    await tapKey(tester, 'transmute-greenGel');
     await tapKey(tester, 'transmutationist-back');
     expect(game.overlays.isActive(TransmutationistView.id), isFalse);
 
     game.speed = 20;
     for (
       var i = 0;
-      i < 200 && game.progress.transmuter.bars[SlimeColor.green] == 0;
+      i < 200 && game.progress.transmuter.orbs[GameMaterial.greenGel] == 0;
       i++
     ) {
       await tester.pump(const Duration(milliseconds: 250));
     }
-    expect(game.progress.transmuter.bars[SlimeColor.green], 1);
+    expect(game.progress.transmuter.orbs[GameMaterial.greenGel], 1);
   });
 
-  testWidgets('the resources popup in the transmutationist shows the bars', (
+  testWidgets('the resources popup in the transmutationist shows the orbs', (
     tester,
   ) async {
     final game = await openTransmutationist(tester);
-    game.progress.transmuter.bars[SlimeColor.green] = 3;
+    game.progress.transmuter.orbs[GameMaterial.greenGel] = 3;
     await tapKey(tester, 'transmutationist-resources');
     await tester.pump(const Duration(milliseconds: 300));
     expect(game.overlays.isActive(ResourcesPopup.transmutationistId), isTrue);
-    expect(textOf(tester, 'bar-green'), '3');
+    expect(textOf(tester, 'orb-greenGel'), '3');
 
     await tapKey(tester, '${ResourcesPopup.transmutationistId}-close');
     expect(game.overlays.isActive(ResourcesPopup.transmutationistId), isFalse);
@@ -159,17 +156,17 @@ void main() {
 
   testWidgets('the icon buttons switch between the views', (tester) async {
     await openTransmutationist(tester);
-    expect(find.byKey(const ValueKey('transmute-green')), findsOneWidget);
+    expect(find.byKey(const ValueKey('transmute-greenGel')), findsOneWidget);
     await tapKey(tester, 'tab-upgrades');
-    expect(find.byKey(const ValueKey('transmute-green')), findsNothing);
+    expect(find.byKey(const ValueKey('transmute-greenGel')), findsNothing);
     expect(find.text('Transmutationist upgrades'), findsOneWidget);
     await tapKey(tester, 'tab-hero');
     expect(find.text('Hero upgrades'), findsOneWidget);
     await tapKey(tester, 'tab-transmuting');
-    expect(find.byKey(const ValueKey('transmute-green')), findsOneWidget);
+    expect(find.byKey(const ValueKey('transmute-greenGel')), findsOneWidget);
   });
 
-  testWidgets('transmutationist upgrades are bought with materials and bars', (
+  testWidgets('transmutationist upgrades are bought with materials and orbs', (
     tester,
   ) async {
     final game = await openTransmutationist(tester);
@@ -181,24 +178,24 @@ void main() {
     expect(progress.transmuteLevelOf(TransmuteUpgrade.transmutingSpeed), 0);
 
     progress.materials[GameMaterial.greenGel] = 1000;
-    progress.transmuter.bars[SlimeColor.green] = 100;
+    progress.transmuter.orbs[GameMaterial.greenGel] = 100;
     await tester.pump(const Duration(milliseconds: 100));
     await tapKey(tester, 'buy-transmute-transmutingSpeed');
     expect(progress.transmuteLevelOf(TransmuteUpgrade.transmutingSpeed), 1);
-    await tapKey(tester, 'buy-transmute-nextBar');
-    expect(progress.transmuter.isUnlocked(SlimeColor.blue), isTrue);
+    await tapKey(tester, 'buy-transmute-nextColour');
+    expect(progress.transmuter.isUnlocked(GameMaterial.blueGel), isTrue);
 
-    // Blue bars can now be transmuted.
+    // Blue orbs can now be made.
     await tapKey(tester, 'tab-transmuting');
     progress.materials[GameMaterial.blueGel] = 100;
-    await tapKey(tester, 'transmute-blue');
-    expect(progress.transmuter.selected, SlimeColor.blue);
+    await tapKey(tester, 'transmute-blueGel');
+    expect(progress.transmuter.selected, GameMaterial.blueGel);
   });
 
   testWidgets('hero upgrades make the battle stronger', (tester) async {
     final game = await openTransmutationist(tester);
     await tapKey(tester, 'tab-hero');
-    game.progress.transmuter.bars[SlimeColor.green] = 100;
+    game.progress.transmuter.orbs[GameMaterial.greenGel] = 100;
     await tester.pump(const Duration(milliseconds: 100));
     final damage = game.battle.damage;
     final health = game.battle.maxHealth;
@@ -215,16 +212,16 @@ void main() {
       Balance.fingerDamageShare +
           Balance.heroUpgradeSteps[HeroUpgrade.fingerDamage]!,
     );
-    expect(game.progress.transmuter.bars[SlimeColor.green], lessThan(100));
+    expect(game.progress.transmuter.orbs[GameMaterial.greenGel], lessThan(100));
   });
 
-  testWidgets('the battle resources popup has no bars', (tester) async {
+  testWidgets('the battle resources popup has no orbs', (tester) async {
     final game = IdleGame(testingTools: false);
     await tester.pumpWidget(IdleGame.widgetFor(game));
     await tester.pump();
     game.overlays.add(ResourcesPopup.id);
     await tester.pump();
     expect(find.byKey(const ValueKey('material-greenGel')), findsOneWidget);
-    expect(find.byKey(const ValueKey('bar-green')), findsNothing);
+    expect(find.byKey(const ValueKey('orb-greenGel')), findsNothing);
   });
 }
