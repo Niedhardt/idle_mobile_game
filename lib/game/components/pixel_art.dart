@@ -1,0 +1,267 @@
+import 'dart:ui';
+
+/// A drawing made of text rows, where each letter is a colour in a palette.
+/// Dots are transparent.
+class PixelArt {
+  const PixelArt(this.rows);
+
+  final List<String> rows;
+
+  int get width => rows.first.length;
+  int get height => rows.length;
+
+  /// Draws with the given [pixel] size. [tint] replaces every colour.
+  void render(
+    Canvas canvas,
+    double pixel,
+    Map<String, Color> palette, {
+    Color? tint,
+  }) {
+    final paint = Paint()..isAntiAlias = false;
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        final color = palette[rows[y][x]];
+        if (color == null) {
+          continue;
+        }
+        paint.color = tint ?? color;
+        canvas.drawRect(
+          Rect.fromLTWH(x * pixel, y * pixel, pixel, pixel),
+          paint,
+        );
+      }
+    }
+  }
+}
+
+/// o outline, b body, l highlight, e eye, w eye shine, c cheek, m mouth.
+const slimeArt = PixelArt([
+  '....oooooo....',
+  '..oobbbbbboo..',
+  '.obllbbbbbbbo.',
+  '.oblbbbbbbbbo.',
+  'obbbbbbbbbbbbo',
+  'obbewbbbbewbbo',
+  'obbeebbbbeebbo',
+  'obcbbbmmbbbcbo',
+  'obbbbbbbbbbbbo',
+  '.oooooooooooo.',
+]);
+
+/// The hero: a round, chonky cat, sitting, with its tail up.
+/// o outline, f fur, d stripe, w cream, p pink, e eye, s eye shine, c cheek,
+/// m mouth.
+const characterArt = PixelArt([
+  '........o..........o....',
+  '.......ofo........ofo...',
+  '.......opfoooooooofpo...',
+  '......ofpffffffffffpfo..',
+  '......offfdfdffdfdfffo..',
+  '.....offffffdffdffffffo.',
+  '.....offffffffffffffffo.',
+  '....offffffffffffffffffo',
+  '....offffseffffffseffffo',
+  '.oo.offffeefwppwfeeffffo',
+  'oddoofffccffwmmwffccfffo',
+  'offfoddffffwmwwmwffffddo',
+  '.offoffffffwwwwwwffffffo',
+  '.offoddffffwwwwwwffffddo',
+  '.offoffffffwwwwwwffffffo',
+  '.offoddffffwwwwwwffffddo',
+  '.offoofffffwwwwwwfffffo.',
+  '.offo.offfwwwwwwwwfffo..',
+  '..oo...oooooooooooooo...',
+]);
+
+/// The hero with its eyes closed, for blinking. The same size as [characterArt].
+const characterBlinkArt = PixelArt([
+  '........o..........o....',
+  '.......ofo........ofo...',
+  '.......opfoooooooofpo...',
+  '......ofpffffffffffpfo..',
+  '......offfdfdffdfdfffo..',
+  '.....offffffdffdffffffo.',
+  '.....offffffffffffffffo.',
+  '....offffffffffffffffffo',
+  '....offffeeffffffeeffffo',
+  '.oo.offfeffewppweffefffo',
+  'oddoofffccffwmmwffccfffo',
+  'offfoddffffwmwwmwffffddo',
+  '.offoffffffwwwwwwffffffo',
+  '.offoddffffwwwwwwffffddo',
+  '.offoffffffwwwwwwffffffo',
+  '.offoddffffwwwwwwffffddo',
+  '.offoofffffwwwwwwfffffo.',
+  '.offo.offfwwwwwwwwfffo..',
+  '..oo...oooooooooooooo...',
+]);
+
+/// i blade, l blade highlight, g guard, h handle.
+const swordArt = PixelArt([
+  '..i..',
+  '.ili.',
+  '.ili.',
+  '.ili.',
+  '.ili.',
+  '.ili.',
+  'ggggg',
+  '..h..',
+  '..h..',
+]);
+
+/// o outline, y gold, l highlight.
+const coinArt = PixelArt([
+  '..oooo..',
+  '.oyyyyo.',
+  'oylyyyyo',
+  'olyyyyyo',
+  'oyyyyyyo',
+  'oyyyyyyo',
+  '.oyyyyo.',
+  '..oooo..',
+]);
+
+/// o outline, b gel, l highlight.
+const gelArt = PixelArt([
+  '...oo...',
+  '..obbo..',
+  '.obbbbo.',
+  '.olbbbo.',
+  'olbbbbbo',
+  'obbbbbbo',
+  '.obbbbo.',
+  '..oooo..',
+]);
+
+/// Icons for the bottom bar, drawn in one ink colour.
+
+/// An arrow pointing up: upgrades.
+const upgradesIconArt = PixelArt([
+  '....oo....',
+  '...oooo...',
+  '..oooooo..',
+  '.oooooooo.',
+  'oooooooooo',
+  '...oooo...',
+  '...oooo...',
+  '...oooo...',
+  '...oooo...',
+  '...oooo...',
+]);
+
+/// An anvil: the blacksmith.
+const blacksmithIconArt = PixelArt([
+  '..........',
+  'oooooooooo',
+  '.ooooooooo',
+  '..oooooooo',
+  '....oooo..',
+  '....oooo..',
+  '...oooooo.',
+  '..oooooooo',
+  '..oooooooo',
+  '..........',
+]);
+
+/// Three dots: more.
+const moreIconArt = PixelArt([
+  '..........',
+  '..........',
+  '..........',
+  '..........',
+  'oo..oo..oo',
+  'oo..oo..oo',
+  '..........',
+  '..........',
+  '..........',
+  '..........',
+]);
+
+/// A padlock, on buttons that are not unlocked yet.
+const padlockArt = PixelArt([
+  '..ooo..',
+  '.o...o.',
+  '.o...o.',
+  'ooooooo',
+  'ooo.ooo',
+  'ooo.ooo',
+  'ooooooo',
+]);
+
+/// A flame: the smelting view.
+const smeltingIconArt = PixelArt([
+  '....o.....',
+  '...oo.....',
+  '...ooo..o.',
+  '..oooo.oo.',
+  '..ooooooo.',
+  '.oooo.ooo.',
+  '.ooo...oo.',
+  '.ooo...oo.',
+  '..oo..oo..',
+  '...oooo...',
+]);
+
+/// A hammer: the blacksmith's upgrades.
+const hammerIconArt = PixelArt([
+  '.oooooooo.',
+  '.oooooooo.',
+  '.oooooooo.',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '..........',
+]);
+
+/// A paw: the hero's upgrades.
+const pawIconArt = PixelArt([
+  '..oo..oo..',
+  '..oo..oo..',
+  'oo......oo',
+  'oo......oo',
+  '...oooo...',
+  '..oooooo..',
+  '.oooooooo.',
+  '.oooooooo.',
+  '..oo..oo..',
+  '..........',
+]);
+
+/// o outline, b bar, l highlight. Drawn with a slime colour's palette.
+const barArt = PixelArt([
+  '..oooooo..',
+  '.ollllllo.',
+  'obbbbbbbbo',
+  'obbbbbbbbo',
+  'oooooooooo',
+]);
+
+/// o outline, s stone, t dark stone, k inside, r, f and y fire from dark to
+/// bright.
+const furnaceArt = PixelArt([
+  '......oooooooooo......',
+  '......osssssssso......',
+  '......ostsssssto......',
+  '......osssssssso......',
+  '..oooooooooooooooooo..',
+  '..osssssssssssssssso..',
+  '.osssstssssssssstssso.',
+  '.osssssssssssssssssso.',
+  '.ostsoooooooooooostso.',
+  '.osssokkkkkkkkkkossso.',
+  '.osssokkkkkkkkkkossso.',
+  '.ostsokkrrrrrrkkostso.',
+  '.osssokrryyyyrrkossso.',
+  '.osssorryyyyyyrrossso.',
+  '.osssorfyyyyyyfrossso.',
+  '.ostsorffyyyyffrostso.',
+  '.osssorrffffffrrossso.',
+  '.osssoooooooooooossso.',
+  '.osssssssssssssssssso.',
+  '.ostsssstssssstssstso.',
+  '.osssssssssssssssssso.',
+  '.oooooooooooooooooooo.',
+]);

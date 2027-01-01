@@ -1,0 +1,184 @@
+import 'model/slime_color.dart';
+import 'model/upgrade.dart';
+
+/// Every number that decides how hard the game is, in one place.
+abstract final class Balance {
+  // Character, before upgrades.
+  static const double characterHealth = 20;
+  static const double characterDamage = 5;
+
+  /// Seconds between the character's attacks.
+  static const double characterAttackInterval = 1;
+
+  /// How many enemies the character hits with one attack.
+  static const int characterTargets = 1;
+
+  // Finger.
+
+  /// The damage of one finger hit, as a share of the character's damage.
+  static const double fingerDamageShare = 0.2;
+
+  /// Seconds between finger hits while holding.
+  static const double fingerInterval = 0.4;
+
+  /// How far the finger reaches. The battlefield is 360 wide.
+  static const double fingerRadius = 60;
+
+  // Enemies.
+
+  /// The most enemies a new player can face at once.
+  static const int enemyCount = 1;
+
+  /// Seconds between an enemy's attacks. The same for every enemy.
+  static const double enemyAttackInterval = 1.5;
+
+  static const Map<SlimeColor, EnemyStats> slimes = {
+    SlimeColor.green: EnemyStats(
+      health: 10,
+      damage: 1,
+      gold: 1,
+      gel: 1,
+      experience: 1,
+    ),
+    SlimeColor.blue: EnemyStats(
+      health: 25,
+      damage: 3,
+      gold: 3,
+      gel: 2,
+      experience: 3,
+    ),
+    SlimeColor.red: EnemyStats(
+      health: 60,
+      damage: 8,
+      gold: 8,
+      gel: 4,
+      experience: 8,
+    ),
+    SlimeColor.purple: EnemyStats(
+      health: 150,
+      damage: 20,
+      gold: 20,
+      gel: 8,
+      experience: 20,
+    ),
+  };
+
+  // Player level.
+
+  /// The experience needed to go from player level 1 to 2.
+  static const int firstLevelExperience = 80;
+
+  /// Each player level needs this many times more experience than the last.
+  static const double levelExperienceGrowth = 1.5;
+
+  /// The player level that unlocks the blacksmith.
+  static const int blacksmithLevel = 5;
+
+  // Blacksmith.
+
+  /// What one bar of each colour costs in gel of the same colour, and how
+  /// long it takes.
+  static const Map<SlimeColor, BarStats> bars = {
+    SlimeColor.green: BarStats(gel: 10, seconds: 60),
+    SlimeColor.blue: BarStats(gel: 10, seconds: 120),
+    SlimeColor.red: BarStats(gel: 10, seconds: 240),
+    SlimeColor.purple: BarStats(gel: 10, seconds: 480),
+  };
+
+  /// Furnaces the blacksmith starts with.
+  static const int startingFurnaces = 1;
+
+  /// How many seconds one tap on the furnace takes off the bars.
+  static const double smeltTapSeconds = 0.5;
+
+  // Gold.
+
+  /// The chance that an enemy drops gold.
+  static const double goldChance = 0.15;
+
+  /// A new player's first enemies always drop gold, to pay for a first upgrade.
+  static const int guaranteedGoldKills = 5;
+
+  /// [UpgradeStats.step] is what one level adds. For attack speed it is a share
+  /// of the starting speed.
+  static const Map<Upgrade, UpgradeStats> upgrades = {
+    Upgrade.damage: UpgradeStats(step: 2, cost: 5, costGrowth: 1.3),
+    Upgrade.attackSpeed: UpgradeStats(
+      step: 0.1,
+      cost: 8,
+      costGrowth: 1.45,
+      maxLevel: 20,
+    ),
+    Upgrade.health: UpgradeStats(step: 10, cost: 5, costGrowth: 1.3),
+    Upgrade.targets: UpgradeStats(
+      step: 1,
+      cost: 25,
+      costGrowth: 2.2,
+      maxLevel: 7,
+    ),
+    Upgrade.maxEnemies: UpgradeStats(
+      step: 1,
+      cost: 20,
+      costGrowth: 2.2,
+      maxLevel: 7,
+    ),
+  };
+
+  // Pacing, in seconds.
+
+  /// From a wave appearing to the character's first strike.
+  static const double firstStrikeDelay = 0.4;
+
+  /// From a wave being cleared to the next one appearing.
+  static const double waveDelay = 0.6;
+
+  /// From a defeat to the new run starting.
+  static const double defeatDelay = 2;
+}
+
+class EnemyStats {
+  const EnemyStats({
+    required this.health,
+    required this.damage,
+    required this.gold,
+    required this.gel,
+    required this.experience,
+  });
+
+  final double health;
+  final double damage;
+
+  /// How much gold it drops, when it drops any.
+  final int gold;
+
+  /// How much gel of its own colour it always drops.
+  final int gel;
+
+  /// How much experience it always gives.
+  final int experience;
+}
+
+class BarStats {
+  const BarStats({required this.gel, required this.seconds});
+
+  final int gel;
+  final double seconds;
+}
+
+class UpgradeStats {
+  const UpgradeStats({
+    required this.step,
+    required this.cost,
+    required this.costGrowth,
+    this.maxLevel,
+  });
+
+  final double step;
+
+  /// The price of the first level. Each level costs [costGrowth] times more.
+  final int cost;
+  final double costGrowth;
+
+  /// Null when the upgrade has no limit.
+  final int? maxLevel;
+}
