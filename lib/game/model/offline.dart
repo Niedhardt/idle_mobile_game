@@ -15,6 +15,7 @@ class OfflineReport {
     required this.materials,
     required this.orbs,
     required this.ores,
+    this.mineEvents = 0,
     required this.experience,
     required this.stageBefore,
     required this.stageAfter,
@@ -34,6 +35,9 @@ class OfflineReport {
   final Map<GameMaterial, int> materials;
   final Map<GameMaterial, int> orbs;
   final Map<Ore, int> ores;
+
+  /// Events waiting in the mine when the player came back.
+  final int mineEvents;
   final int experience;
   final int stageBefore;
   final int stageAfter;
@@ -117,7 +121,7 @@ OfflineReport? playOffline({
   progress.transmuter.update(seconds);
   // The miners dig only if the mine was open when the player left.
   if (levelBefore >= Balance.mineLevel) {
-    progress.mine.update(seconds);
+    progress.mine.update(seconds, away: true);
   }
 
   if (!autoBefore && !defeated) {
@@ -142,6 +146,9 @@ OfflineReport? playOffline({
         m: progress.transmuter.orbs[m]! - orbs[m]!,
     },
     ores: {for (final o in Ore.values) o: progress.mine.ores[o]! - ores[o]!},
+    mineEvents: levelBefore >= Balance.mineLevel
+        ? progress.mine.events.length
+        : 0,
     experience: progress.experience - experience,
     stageBefore: stageBefore,
     stageAfter: battle.level,

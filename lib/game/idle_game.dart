@@ -19,16 +19,19 @@ import 'format.dart';
 import 'model/battle.dart';
 import 'model/game_save.dart';
 import 'model/level.dart';
+import 'model/mine.dart';
 import 'model/offline.dart';
 import 'model/progress.dart';
 import 'model/slime_color.dart';
 import 'model/unlock.dart';
 import 'model/upgrade.dart';
 import 'save_store.dart';
+import 'ui/mine_banner.dart';
 import 'ui/mine_view.dart';
 import 'ui/transmutationist_view.dart';
 import 'ui/resources_popup.dart';
 import 'ui/stats_popup.dart';
+import 'ui/testing_popup.dart';
 import 'ui/unlock_popup.dart';
 import 'ui/upgrades_popup.dart';
 import 'ui/welcome_back_popup.dart';
@@ -72,6 +75,9 @@ class IdleGame extends FlameGame {
       MineView.id: (context, game) => MineView(game: game),
       ResourcesPopup.mineId: (context, game) =>
           ResourcesPopup(game: game, withOres: true),
+      // Last, so it shows over everything else.
+      MineBanner.id: (context, game) => MineBanner(game: game),
+      TestingPopup.id: (context, game) => TestingPopup(game: game),
     },
   );
 
@@ -131,6 +137,12 @@ class IdleGame extends FlameGame {
   /// The unlock in the unlock popup.
   Unlock? get shownUnlock => _pendingUnlocks.firstOrNull;
 
+  /// The event the mine banner tells about.
+  MineEvent? bannerEvent;
+
+  /// For chance in the popups, such as which eyes are the lost kitten's.
+  Random get random => _random;
+
   @override
   Color backgroundColor() => _ink;
 
@@ -152,6 +164,8 @@ class IdleGame extends FlameGame {
         catchUp(_clock().difference(savedAt));
       }
     }
+
+    progress.mine.onEvent = _showMineBanner;
 
     _character = CharacterComponent(battle, position: Vector2(_width / 2, 530));
     _finger = FingerArea(
@@ -201,6 +215,16 @@ class IdleGame extends FlameGame {
         anchor: Anchor.centerRight,
         onPressed: () => overlays.add(ResourcesPopup.id),
       ),
+      if (testingTools)
+        GameButton(
+          label: () => 'Ev',
+          fontSize: 11,
+          position: Vector2(96, _topBar / 2),
+          size: Vector2(34, 24),
+          anchor: Anchor.centerLeft,
+          // Starts a rich vein or an event in the mine.
+          onPressed: () => overlays.add(TestingPopup.id),
+        ),
       if (testingTools)
         GameButton(
           label: () => '+1h',
@@ -461,6 +485,35 @@ class IdleGame extends FlameGame {
     overlays.add(overlay);
   }
 
+  /// Tells about an event in the mine, unless the player is in the mine,
+  /// where the event shows anyway.
+  void _showMineBanner(MineEvent event) {
+    if (overlays.isActive(MineView.id)) {
+      return;
+    }
+    bannerEvent = event;
+    // Again, so a new event starts the banner's time over.
+    overlays
+      ..remove(MineBanner.id)
+      ..add(MineBanner.id);
+  }
+
+  void closeMineBanner() => overlays.remove(MineBanner.id);
+
+  /// Closes the popups and views, and opens the mine.
+  void goToMine() {
+    overlays.removeAll([
+      UpgradesPopup.id,
+      ResourcesPopup.id,
+      StatsPopup.id,
+      TransmutationistView.id,
+      ResourcesPopup.transmutationistId,
+      MineBanner.id,
+      TestingPopup.id,
+    ]);
+    overlays.add(MineView.id);
+  }
+
   /// Returns whether the player could afford it.
   bool buy(Upgrade upgrade) {
     if (!progress.buy(upgrade)) {
@@ -494,6 +547,9 @@ class IdleGame extends FlameGame {
   /// Gives the battle the character's upgraded stats. A new number of enemies
   /// starts with the next wave.
   void _applyProgress() => progress.applyTo(battle);
+
+  /// The same, for popups that change the progress.
+  void applyProgress() => _applyProgress();
 
   Iterable<Enemy> _touchedEnemies() {
     final point = _finger.point;

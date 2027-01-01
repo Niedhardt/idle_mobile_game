@@ -111,6 +111,13 @@ class WelcomeBackPopup extends StatelessWidget {
               orbName(material),
               '+${formatAmount(report.orbs[material]!)}',
             ),
+        if (report.mineEvents > 0)
+          row(
+            'mine-events',
+            PixelArtIcon(eventIconArt, const {'o': ink}, pixel: 2),
+            'Events waiting in the mine',
+            '${report.mineEvents}',
+          ),
         for (final ore in Ore.values)
           if (report.ores[ore]! > 0)
             row(

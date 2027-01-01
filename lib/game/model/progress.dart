@@ -374,7 +374,7 @@ class Progress {
   /// The highest level of [upgrade].
   static int miningMaxLevel(MiningUpgrade upgrade) => switch (upgrade) {
     MiningUpgrade.miners => Balance.minerCosts.length,
-    MiningUpgrade.diggingSpeed =>
+    MiningUpgrade.diggingSpeed || MiningUpgrade.richVeins =>
       Balance.miningCosts[upgrade]!.levelsPerOre * Ore.values.length,
     MiningUpgrade.nextDepth => Mine.depthCount - 1,
   };
@@ -415,11 +415,44 @@ class Progress {
   static double diggingSpeedAt(int level) =>
       1 + Balance.diggingSpeedStep * level;
 
+  /// Average seconds between rich veins with [level] of the upgrade.
+  static double veinIntervalAt(int level) =>
+      Balance.veinInterval / (1 + Balance.veinStep * level);
+
   void _applyMine() {
     mine
       ..unlockedDepths = unlockedDepths
       ..minerCount = minerCount
-      ..speed = diggingSpeedAt(miningLevelOf(MiningUpgrade.diggingSpeed));
+      ..speed = diggingSpeedAt(miningLevelOf(MiningUpgrade.diggingSpeed))
+      ..veinInterval = veinIntervalAt(miningLevelOf(MiningUpgrade.richVeins));
+  }
+
+  /// Gives the reward of [event], which the player just won, and takes it
+  /// off the waiting list.
+  MineReward finishEvent(MineEvent event, Random random) {
+    mine.finish(event);
+    switch (event) {
+      case MineEvent.gemCave:
+        final amount = mine.hauledOre(Balance.gems * Balance.gemHauls);
+        mine.addOre(amount);
+        return MineReward(ore: mine.deepestOre, amount: amount);
+      case MineEvent.lostKitten:
+        mine.addKitten();
+        return const MineReward(kittenSeconds: Balance.kittenSeconds);
+      case MineEvent.treasureCart:
+        if (random.nextBool()) {
+          final orb = GameMaterial.values[unlockedOrbs - 1];
+          transmuter.orbs[orb] = transmuter.orbs[orb]! + Balance.treasureOrbs;
+          return MineReward(orb: orb, amount: Balance.treasureOrbs);
+        }
+        final level = playerLevel.level;
+        final amount = Balance.treasureGoldPerLevel * level * level;
+        gold += amount;
+        return MineReward(gold: amount);
+      case MineEvent.friendlyMole:
+        mine.addMole();
+        return const MineReward(moleSeconds: Balance.moleSeconds);
+    }
   }
 
   // The hero's upgrades in the mine.
@@ -492,4 +525,27 @@ class Progress {
       }
     }
   }
+}
+
+/// What an event in the mine gave: ore, orbs, gold, or time with the kitten
+/// or the mole.
+class MineReward {
+  const MineReward({
+    this.ore,
+    this.orb,
+    this.amount = 0,
+    this.gold = 0,
+    this.kittenSeconds = 0,
+    this.moleSeconds = 0,
+  });
+
+  /// The ore given, with [amount].
+  final Ore? ore;
+
+  /// The material of the orbs given, with [amount].
+  final GameMaterial? orb;
+  final int amount;
+  final int gold;
+  final double kittenSeconds;
+  final double moleSeconds;
 }

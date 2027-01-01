@@ -38,7 +38,7 @@ void main() {
     })!;
     expect(save.level, 3);
     expect(save.progress.materials[GameMaterial.greenGel], 4);
-    expect(save.toJson()['version'], 11);
+    expect(save.toJson()['version'], 12);
   });
 
   test('the store keeps a save on the device', () async {
@@ -46,9 +46,10 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     expect(SaveStore(preferences).load(), isNull);
 
-    await SaveStore(preferences).save(sample());
+    final save = sample();
+    await SaveStore(preferences).save(save);
     final loaded = SaveStore(preferences).load();
-    expect(loaded!.toJson(), sample().toJson());
+    expect(loaded!.toJson(), save.toJson());
   });
 
   test('an unreadable save starts a new game', () async {

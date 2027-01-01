@@ -44,7 +44,8 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
     dig ore at depths. Ores are in `model/ore.dart`, one for each material
     and in the same order, so a new kind of monster adds four ores too. Its
     button is where the blacksmith's was. The blacksmith will open from inside
-    the mine. Upgrade rows shared by the sub-games are in `ui/upgrade_row.dart`.
+    the mine. Rich veins and events are in `Mine` too; their small games are
+    in `ui/mine_event_panel.dart`, and the banner in `ui/mine_banner.dart`. Upgrade rows shared by the sub-games are in `ui/upgrade_row.dart`.
   - `ui/`: popups, built as Flutter widgets and shown as Flame overlays. They
     are registered in `IdleGame.widgetFor`. Menus with many options go here,
     not on the main screen.
@@ -55,8 +56,9 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
     2 seconds and when the app is put away. The save format is in
     `model/game_save.dart`. Change its version when the format changes.
 - Debug builds, which `flutter run` makes, have testing tools that release
-  builds never show: a speed button in the top bar (x1, x5, x20), and a
-  "+1h" button that plays one hour away, as if the app had been closed. See
+  builds never show: a speed button in the top bar (x1, x5, x20), a
+  "+1h" button that plays one hour away, as if the app had been closed, and
+  an "Ev" button that starts a rich vein or any event in the mine. See
   `IdleGame.testingTools`.
 - Run the formatter, analysis and tests before committing.
 - The app ID uses the placeholder `com.example`. It must be replaced before the

@@ -3,14 +3,53 @@ import 'dart:math';
 import '../balance.dart';
 import 'ore.dart';
 
+/// Something that happens in the mine now and then. It only ever gives a
+/// reward, and waits until the player comes to take it.
+enum MineEvent {
+  /// Tap the gems for a big burst of ore.
+  gemCave,
+
+  /// Find the kitten, who then digs too for a while.
+  lostKitten,
+
+  /// Gold or orbs.
+  treasureCart,
+
+  /// Digging goes twice as fast for a while.
+  friendlyMole,
+}
+
+/// A glowing vein on the rock face, broken by tapping it.
+class Vein {
+  Vein(this.spot);
+
+  /// Where on the rock face it is, from 0 to [Balance.veinSpots] - 1.
+  final int spot;
+
+  /// Taps so far.
+  int taps = 0;
+
+  /// Seconds since it appeared. It fades after [Balance.veinSeconds].
+  double age = 0;
+}
+
 /// The mine: miners assigned to depths dig ore without stopping, even while
 /// the player is in the battle or away. Each ore has
 /// [Balance.depthsPerOre] depths. A deeper depth gives more ore in each haul
 /// but takes longer, and gives more ore per second overall.
+///
+/// Rich veins appear while the player watches the mine, and events happen
+/// now and then, even while away.
 class Mine {
-  Mine({int miners = Balance.startingMiners, int unlockedDepths = 1})
-    : _unlockedDepths = unlockedDepths.clamp(1, depthCount) {
+  Mine({
+    int miners = Balance.startingMiners,
+    int unlockedDepths = 1,
+    Random? random,
+  }) : _unlockedDepths = unlockedDepths.clamp(1, depthCount),
+       _random = random ?? Random() {
     minerCount = miners;
+    _untilEvent = _eventWait();
+    _untilVein = _veinWait();
   }
 
   /// Reads a save. [miners] and [unlockedDepths] come from the upgrades.
@@ -23,6 +62,24 @@ class Mine {
     // Without miners first, so the new ones do not all go to the deepest
     // depth.
     final mine = Mine(miners: 0, unlockedDepths: unlockedDepths);
+    final events = json['events'];
+    if (events is List) {
+      mine.events.addAll(
+        events
+            .map((name) => MineEvent.values.where((e) => e.name == name))
+            .expand((found) => found)
+            .take(Balance.maxWaitingEvents),
+      );
+    }
+    double seconds(Object? value, double most) =>
+        value is num ? value.toDouble().clamp(0, most) : 0;
+    final untilEvent = json['untilEvent'];
+    if (untilEvent is num) {
+      mine._untilEvent = seconds(untilEvent, Balance.eventInterval * 2);
+    }
+    mine
+      ..kittenSeconds = seconds(json['kitten'], double.infinity)
+      ..moleSeconds = seconds(json['mole'], double.infinity);
     final ores = json['ores'];
     for (final ore in Ore.values) {
       mine.ores[ore] = ores is Map ? read(ores[ore.name]) : 0;
@@ -83,10 +140,40 @@ class Mine {
   /// Called when a haul comes up, with its ore and amount.
   void Function(Ore ore, int amount)? onHaul;
 
+  final Random _random;
+
+  /// Events waiting for the player, oldest first.
+  final List<MineEvent> events = [];
+
+  /// Called when an event happens.
+  void Function(MineEvent event)? onEvent;
+
+  double _untilEvent = 0;
+
+  /// The vein on the rock face, or null when there is none.
+  Vein? vein;
+
+  /// Average seconds between veins, from the upgrade for rich veins.
+  double veinInterval = Balance.veinInterval;
+  double _untilVein = 0;
+
+  /// Whether the player is looking at the mine. Veins only appear then.
+  bool watching = false;
+
+  /// Seconds the lost kitten keeps digging, at the deepest depth.
+  double kittenSeconds = 0;
+
+  /// Seconds the friendly mole keeps digging twice as fast.
+  double moleSeconds = 0;
+
   Map<String, dynamic> toJson() => {
     'ores': {for (final ore in Ore.values) ore.name: ores[ore]},
     'miners': _assigned.take(_unlockedDepths).toList(),
     'progress': _progress.take(_unlockedDepths).toList(),
+    'events': [for (final event in events) event.name],
+    'untilEvent': _untilEvent,
+    'kitten': kittenSeconds,
+    'mole': moleSeconds,
   };
 
   /// All the miners, at a depth or idle.
@@ -120,10 +207,10 @@ class Mine {
 
   /// Seconds until [depth]'s next haul, or null when nobody digs there.
   double? secondsLeftAt(int depth) {
-    final miners = _assigned[depth];
-    return miners == 0
+    final diggers = diggersAt(depth);
+    return diggers == 0
         ? null
-        : (1 - _progress[depth]) * secondsAt(depth) / (miners * speed);
+        : (1 - _progress[depth]) * secondsAt(depth) / (diggers * digSpeed);
   }
 
   /// Ore of each kind dug in a second, with every miner where they are.
@@ -132,10 +219,20 @@ class Mine {
     for (var depth = 0; depth < _unlockedDepths; depth++) {
       final ore = oreAt(depth);
       rates[ore] =
-          rates[ore]! + _assigned[depth] * orePerSecondAt(depth) * speed;
+          rates[ore]! + diggersAt(depth) * orePerSecondAt(depth) * digSpeed;
     }
     return rates;
   }
+
+  /// The deepest depth that is open, counted from 0.
+  int get deepestDepth => _unlockedDepths - 1;
+
+  /// Miners digging at [depth], with the kitten at the deepest depth.
+  int diggersAt(int depth) =>
+      _assigned[depth] + (kittenSeconds > 0 && depth == deepestDepth ? 1 : 0);
+
+  /// How fast the miners dig now, with the friendly mole.
+  double get digSpeed => speed * (moleSeconds > 0 ? Balance.moleSpeed : 1);
 
   bool canAdd(int depth) => isUnlocked(depth) && idleMiners > 0;
 
@@ -162,13 +259,36 @@ class Mine {
     _assigned[depth] = _minerCount;
   }
 
-  void update(double dt) {
+  /// Digs for [dt] seconds, and lets veins and events happen. While [away],
+  /// no veins appear and no one is told about events.
+  void update(double dt, {bool away = false}) {
+    _updateEvents(dt, away: away);
+    if (!away) {
+      _updateVein(dt);
+    }
+    // The kitten and the mole stop in the middle of a long update.
+    while (dt > 0) {
+      var step = dt;
+      if (kittenSeconds > 0) {
+        step = min(step, kittenSeconds);
+      }
+      if (moleSeconds > 0) {
+        step = min(step, moleSeconds);
+      }
+      _dig(step);
+      kittenSeconds = max(0, kittenSeconds - step);
+      moleSeconds = max(0, moleSeconds - step);
+      dt -= step;
+    }
+  }
+
+  void _dig(double dt) {
     for (var depth = 0; depth < _unlockedDepths; depth++) {
-      final miners = _assigned[depth];
+      final miners = diggersAt(depth);
       if (miners == 0) {
         continue;
       }
-      final done = _progress[depth] + dt * speed * miners / secondsAt(depth);
+      final done = _progress[depth] + dt * digSpeed * miners / secondsAt(depth);
       final hauls = done.floor();
       _progress[depth] = done - hauls;
       if (hauls > 0) {
@@ -178,5 +298,96 @@ class Mine {
         onHaul?.call(ore, amount);
       }
     }
+  }
+
+  // Events.
+
+  /// Seconds until the next event: on average [Balance.eventInterval].
+  double _eventWait() => Balance.eventInterval * (0.5 + _random.nextDouble());
+
+  void _updateEvents(double dt, {required bool away}) {
+    _untilEvent -= dt;
+    while (_untilEvent <= 0) {
+      _untilEvent += _eventWait();
+      if (events.length < Balance.maxWaitingEvents) {
+        final event =
+            MineEvent.values[_random.nextInt(MineEvent.values.length)];
+        events.add(event);
+        if (!away) {
+          onEvent?.call(event);
+        }
+      }
+    }
+  }
+
+  /// Starts [event] at once, for the testing tools.
+  void startEvent(MineEvent event) {
+    events.add(event);
+    onEvent?.call(event);
+  }
+
+  /// Takes [event] off the waiting list, once its reward is given.
+  void finish(MineEvent event) => events.remove(event);
+
+  /// Ore in a reward of [hauls] hauls of the deepest depth.
+  int hauledOre(int hauls) => hauls * haulAt(deepestDepth);
+
+  /// The ore of the deepest depth, which veins and gems give.
+  Ore get deepestOre => oreAt(deepestDepth);
+
+  /// Gives ore from the deepest depth, such as from a gem cave.
+  void addOre(int amount) => ores[deepestOre] = ores[deepestOre]! + amount;
+
+  /// The lost kitten was found, and digs too.
+  void addKitten() => kittenSeconds += Balance.kittenSeconds;
+
+  /// The friendly mole came, and the miners dig faster.
+  void addMole() => moleSeconds += Balance.moleSeconds;
+
+  // Veins.
+
+  /// Seconds until the next vein: on average [veinInterval].
+  double _veinWait() => veinInterval * (0.5 + _random.nextDouble());
+
+  void _updateVein(double dt) {
+    final vein = this.vein;
+    if (vein != null) {
+      vein.age += dt;
+      if (vein.age >= Balance.veinSeconds) {
+        this.vein = null;
+        _untilVein = _veinWait();
+      }
+      return;
+    }
+    if (!watching) {
+      return;
+    }
+    _untilVein -= dt;
+    if (_untilVein <= 0) {
+      startVein();
+    }
+  }
+
+  /// Puts a vein on the rock face, at once when called by the testing tools.
+  void startVein() {
+    vein = Vein(_random.nextInt(Balance.veinSpots));
+    _untilVein = _veinWait();
+  }
+
+  /// Taps the vein. Returns the ore it gave when this tap broke it, or null.
+  int? tapVein() {
+    final vein = this.vein;
+    if (vein == null) {
+      return null;
+    }
+    vein.taps++;
+    if (vein.taps < Balance.veinTaps) {
+      return null;
+    }
+    this.vein = null;
+    _untilVein = _veinWait();
+    final amount = hauledOre(Balance.veinHauls);
+    addOre(amount);
+    return amount;
   }
 }

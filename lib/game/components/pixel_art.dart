@@ -447,6 +447,47 @@ const pickaxeArt = PixelArt([
   '....h....',
 ]);
 
+/// A gem in a gem cave. o outline, b gem, l shine, d shade. Drawn in a
+/// gem colour.
+const gemArt = PixelArt([
+  '..oooo..',
+  '.olbbdo.',
+  'olbbbbdo',
+  'obbbbbdo',
+  'obbbbddo',
+  '.obbddo.',
+  '..oddo..',
+  '...oo...',
+]);
+
+/// The friendly mole. o outline, m fur, n nose, e eye, c claws.
+const moleArt = PixelArt([
+  '....oooooo....',
+  '..oommmmmmoo..',
+  '.ommmmmmmmmmo.',
+  'ommemmmmmmemmo',
+  'ommmmmnnmmmmmo',
+  'ommmmmnnmmmmmo',
+  'occmmmmmmmmcco',
+  'occmmmmmmmmcco',
+  '.oommmmmmmmoo.',
+  '...oooooooo...',
+]);
+
+/// An exclamation mark: an event in the mine.
+const eventIconArt = PixelArt([
+  '....oo....',
+  '...oooo...',
+  '...oooo...',
+  '...oooo...',
+  '....oo....',
+  '....oo....',
+  '..........',
+  '....oo....',
+  '...oooo...',
+  '....oo....',
+]);
+
 /// o outline, b bar, l highlight. Drawn with a slime colour's palette.
 const barArt = PixelArt([
   '..oooooo..',

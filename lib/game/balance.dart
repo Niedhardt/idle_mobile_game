@@ -307,7 +307,53 @@ abstract final class Balance {
       growth: 1.8,
       levelsPerOre: depthsPerOre,
     ),
+    // One level for each ore.
+    MiningUpgrade.richVeins: MiningCost(first: 300, growth: 1, levelsPerOre: 1),
   };
+
+  // Rich veins, which appear while the player watches the mine.
+
+  /// Average seconds between veins before the upgrade. Each level of the
+  /// upgrade makes them [veinStep] of the starting rate more often.
+  static const double veinInterval = 180;
+  static const double veinStep = 0.15;
+
+  /// Seconds a vein stays before it fades.
+  static const double veinSeconds = 40;
+
+  /// Taps that break a vein.
+  static const int veinTaps = 5;
+
+  /// A vein gives this many hauls of the deepest depth.
+  static const int veinHauls = 10;
+
+  /// Places on the rock face where a vein can appear.
+  static const int veinSpots = 4;
+
+  // Events in the mine. They only give rewards.
+
+  /// Average seconds between events, also while away.
+  static const double eventInterval = 1800;
+
+  /// Events that can wait for the player at once. More are not added.
+  static const int maxWaitingEvents = 3;
+
+  /// Gems in a gem cave, and the hauls of the deepest depth each gives.
+  static const int gems = 8;
+  static const int gemHauls = 3;
+
+  /// Seconds the lost kitten digs once found, as one more miner.
+  static const double kittenSeconds = 1200;
+
+  /// Seconds the friendly mole stays, and how many times faster the miners
+  /// dig then.
+  static const double moleSeconds = 600;
+  static const double moleSpeed = 2;
+
+  /// A treasure cart holds gold or orbs: gold of this times the player level
+  /// squared, or this many orbs of the newest orb.
+  static const int treasureGoldPerLevel = 20;
+  static const int treasureOrbs = 5;
 
   // Hero upgrades in the mine, paid with ore.
 

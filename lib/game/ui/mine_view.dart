@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import '../balance.dart';
 import '../components/pixel_art.dart';
 import '../format.dart';
 import '../idle_game.dart';
@@ -11,6 +12,7 @@ import '../model/mine.dart';
 import '../model/ore.dart';
 import '../model/progress.dart';
 import '../model/upgrade.dart';
+import 'mine_event_panel.dart';
 import 'popup.dart';
 import 'resources_popup.dart';
 import 'stats_popup.dart';
@@ -21,6 +23,10 @@ class MineView extends StatefulWidget {
   const MineView({super.key, required this.game});
 
   static const String id = 'mine';
+
+  /// Where veins appear in the scene, which is as wide as the view, for
+  /// tests.
+  static const List<Offset> veinSpots = _ScenePainter.veinSpots;
 
   final IdleGame game;
 
@@ -42,11 +48,16 @@ class _MineViewState extends State<MineView>
   /// Texts rising from the rock face, such as a haul of ore.
   final List<_Rising> _rising = [];
 
+  /// The event being played, or null.
+  MineEvent? _event;
+
   Mine get _mine => widget.game.progress.mine;
 
   @override
   void initState() {
     super.initState();
+    // Rich veins appear only while the player looks at the mine.
+    _mine.watching = true;
     _mine.onHaul = (ore, amount) =>
         _rising.add(_Rising('+$amount ${oreName(ore)}', orePalette(ore)['b']!));
     _ticker = createTicker((elapsed) {
@@ -69,11 +80,28 @@ class _MineViewState extends State<MineView>
   @override
   void dispose() {
     _ticker.dispose();
-    _mine.onHaul = null;
+    _mine
+      ..onHaul = null
+      ..watching = false;
     super.dispose();
   }
 
   void _close() => widget.game.overlays.remove(MineView.id);
+
+  /// Taps on the scene break the vein, when they hit it.
+  void _tapScene(Offset at) {
+    final vein = _mine.vein;
+    if (vein == null ||
+        (at - _ScenePainter.veinSpots[vein.spot]).distance >
+            _ScenePainter.veinReach) {
+      return;
+    }
+    final ore = _mine.deepestOre;
+    final amount = _mine.tapVein();
+    if (amount != null) {
+      _rising.add(_Rising('+$amount ${oreName(ore)}', orePalette(ore)['l']!));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,22 +120,42 @@ class _MineViewState extends State<MineView>
                 height: 640,
                 child: ColoredBox(
                   color: paper,
-                  child: Column(
+                  child: Stack(
                     children: [
-                      _topBar(),
-                      SizedBox(
-                        height: _ScenePainter.height,
-                        child: CustomPaint(
-                          size: Size.infinite,
-                          painter: _ScenePainter(
-                            time: _time,
-                            mine: _mine,
-                            rising: _rising,
+                      Column(
+                        children: [
+                          _topBar(),
+                          SizedBox(
+                            height: _ScenePainter.height,
+                            child: GestureDetector(
+                              key: const ValueKey('mine-scene'),
+                              behavior: HitTestBehavior.opaque,
+                              onTapDown: (details) =>
+                                  _tapScene(details.localPosition),
+                              child: CustomPaint(
+                                size: Size.infinite,
+                                painter: _ScenePainter(
+                                  time: _time,
+                                  mine: _mine,
+                                  rising: _rising,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_mine.events.isNotEmpty) _eventStrip(),
+                          Expanded(child: _content()),
+                          _tabs(),
+                        ],
+                      ),
+                      if (_event case final event?)
+                        Positioned.fill(
+                          child: MineEventPanel(
+                            key: ValueKey(event),
+                            game: widget.game,
+                            event: event,
+                            onClose: () => setState(() => _event = null),
                           ),
                         ),
-                      ),
-                      Expanded(child: _content()),
-                      _tabs(),
                     ],
                   ),
                 ),
@@ -153,6 +201,42 @@ class _MineViewState extends State<MineView>
     );
   }
 
+  /// The events waiting, each a button that opens it.
+  Widget _eventStrip() {
+    return Container(
+      height: 44,
+      color: const Color(0xFFFFE9A8),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          PixelArtIcon(eventIconArt, const {'o': ink}, pixel: 2),
+          const SizedBox(width: 6),
+          for (final (i, event) in _mine.events.indexed) ...[
+            PixelButton(
+              key: ValueKey('event-$i'),
+              label: mineEventNames[event]!,
+              width: 98,
+              highlighted: true,
+              onTap: () => setState(() => _event = event),
+            ),
+            const SizedBox(width: 6),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// What the kitten and the mole are doing, or null when neither is here.
+  String? get _helpers {
+    final parts = [
+      if (_mine.kittenSeconds > 0)
+        'Kitten digging ${formatTime(_mine.kittenSeconds)}',
+      if (_mine.moleSeconds > 0)
+        'Mole: x${Balance.moleSpeed.round()} ${formatTime(_mine.moleSeconds)}',
+    ];
+    return parts.isEmpty ? null : parts.join('  ·  ');
+  }
+
   Widget _content() {
     final progress = widget.game.progress;
     return switch (_tab) {
@@ -165,6 +249,12 @@ class _MineViewState extends State<MineView>
             '  ·  ${_mine.idleMiners} idle',
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
+          if (_helpers case final helpers?)
+            FitText(
+              key: const ValueKey('mine-helpers'),
+              helpers,
+              style: const TextStyle(color: softInk),
+            ),
           const SizedBox(height: 4),
           for (var depth = 0; depth < _mine.unlockedDepths; depth++)
             _depthRow(depth),
@@ -262,7 +352,7 @@ class _MineViewState extends State<MineView>
                   ),
                   child: FractionallySizedBox(
                     alignment: Alignment.centerLeft,
-                    widthFactor: miners == 0
+                    widthFactor: _mine.diggersAt(depth) == 0
                         ? 0
                         : _mine.progressAt(depth).clamp(0, 1),
                     child: ColoredBox(color: orePalette(ore)['b']!),
@@ -363,6 +453,7 @@ const Map<MiningUpgrade, String> miningUpgradeNames = {
   MiningUpgrade.miners: 'More miners',
   MiningUpgrade.diggingSpeed: 'Digging speed',
   MiningUpgrade.nextDepth: 'Next depth',
+  MiningUpgrade.richVeins: 'Rich veins',
 };
 
 const Map<MineHeroUpgrade, String> mineHeroUpgradeNames = {
@@ -378,6 +469,9 @@ String formatMiningValue(MiningUpgrade upgrade, int level) => switch (upgrade) {
   // The deepest depth that can be mined.
   MiningUpgrade.nextDepth =>
     'Depth ${level + 1}, ${oreNames[Mine.oreAt(level)]}',
+  // On average.
+  MiningUpgrade.richVeins =>
+    'Every ${formatTime(Progress.veinIntervalAt(level))}',
 };
 
 String formatMineHeroValue(MineHeroUpgrade upgrade, int level) {
@@ -409,6 +503,16 @@ class _ScenePainter extends CustomPainter {
 
   /// Miners drawn at most. More are counted in a label.
   static const int _shownMiners = 4;
+
+  /// Where a rich vein can appear on the wall, one for each of
+  /// [Balance.veinSpots], and how near a tap must be.
+  static const List<Offset> veinSpots = [
+    Offset(140, 62),
+    Offset(204, 92),
+    Offset(92, 86),
+    Offset(252, 52),
+  ];
+  static const double veinReach = 34;
 
   final double time;
   final Mine mine;
@@ -471,6 +575,10 @@ class _ScenePainter extends CustomPainter {
     final ore = _shownOre;
     _background(canvas, size, ore);
     _cart(canvas, ore);
+    _vein(canvas);
+    if (mine.moleSeconds > 0) {
+      _mole(canvas);
+    }
 
     final digging = mine.minerCount - mine.idleMiners;
     final shown = min(mine.minerCount, _shownMiners);
@@ -559,7 +667,89 @@ class _ScenePainter extends CustomPainter {
       ..drawRect(const Rect.fromLTWH(175, 43, 10, 14), Paint()..color = _lamp);
   }
 
-  /// A minecart with a pile of the ore on the rails.
+  /// The rich vein: ore glowing in the wall, shaking and cracking as it is
+  /// tapped, and fading at the end.
+  void _vein(Canvas canvas) {
+    final vein = mine.vein;
+    if (vein == null) {
+      return;
+    }
+    final center = veinSpots[vein.spot];
+    final fade = ((Balance.veinSeconds - vein.age) / 6).clamp(0.0, 1.0);
+    final palette = orePalette(mine.deepestOre);
+    canvas.drawCircle(
+      center,
+      30,
+      Paint()
+        ..color = palette['l']!.withValues(
+          alpha: (0.45 + 0.2 * sin(time * 5)) * fade,
+        )
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+    final shake = vein.taps == 0 ? 0.0 : sin(time * 40) * vein.taps * 0.6;
+    const pixel = 4.0;
+    canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, fade));
+    _drawArt(
+      canvas,
+      oreArt,
+      palette,
+      pixel,
+      center -
+          Offset(oreArt.width * pixel / 2 - shake, oreArt.height * pixel / 2),
+    );
+    // A crack for each tap.
+    final crack = Paint()
+      ..color = ink
+      ..strokeWidth = 2;
+    for (var i = 0; i < vein.taps; i++) {
+      final angle = i * 2.1;
+      canvas.drawLine(
+        center,
+        center + Offset(cos(angle) * 18, sin(angle) * 14),
+        crack,
+      );
+    }
+    canvas.restore();
+  }
+
+  /// The friendly mole, peeking out of the floor by the rock face.
+  void _mole(Canvas canvas) {
+    final bob = max(0.0, sin(time * 2)) * 4;
+    _drawArt(
+      canvas,
+      moleArt,
+      _molePalette,
+      2,
+      Offset(318, _floor - moleArt.height * 2 + 6 - bob),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(332, _floor + 6), width: 44, height: 14),
+      Paint()..color = const Color(0xFF6E5646),
+    );
+  }
+
+  static const Map<String, Color> _molePalette = {
+    'o': ink,
+    'm': Color(0xFF7A6A78),
+    'n': Color(0xFFFF8FA0),
+    'e': ink,
+    'c': Color(0xFFF2E6D2),
+  };
+
+  static const Map<String, Color> _kittenPalette = {
+    'o': ink,
+    'f': Color(0xFFF6F0E8),
+    'd': Color(0xFFE2D4C4),
+    'w': Color(0xFFFFFFFF),
+    'p': Color(0xFFFF8FA0),
+    'e': ink,
+    's': Color(0xFFFFFFFF),
+    'c': Color(0xFFFFA99A),
+    'm': ink,
+  };
+
+  /// A minecart with a pile of the ore on the rails, or the kitten riding it
+  /// while it helps.
   void _cart(Canvas canvas, Ore ore) {
     final outline = Paint()..color = ink;
     const left = 24.0;
@@ -570,14 +760,28 @@ class _ScenePainter extends CustomPainter {
         const Rect.fromLTWH(left + 2, top + 2, 60, 20),
         Paint()..color = const Color(0xFF7D8696),
       );
-    for (var i = 0; i < 3; i++) {
+    if (mine.kittenSeconds > 0) {
+      const pixel = 1.5;
       _drawArt(
         canvas,
-        oreArt,
-        orePalette(ore),
-        2,
-        Offset(left + 4 + i * 20, top - 12 + (i == 1 ? -4 : 0)),
+        characterArt,
+        _kittenPalette,
+        pixel,
+        Offset(
+          left + 32 - characterArt.width * pixel / 2,
+          top + 4 - characterArt.height * pixel,
+        ),
       );
+    } else {
+      for (var i = 0; i < 3; i++) {
+        _drawArt(
+          canvas,
+          oreArt,
+          orePalette(ore),
+          2,
+          Offset(left + 4 + i * 20, top - 12 + (i == 1 ? -4 : 0)),
+        );
+      }
     }
     for (final x in [left + 12, left + 52]) {
       canvas

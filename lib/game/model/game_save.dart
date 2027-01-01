@@ -50,7 +50,7 @@ class GameSave {
     );
   }
 
-  static const int _version = 11;
+  static const int _version = 12;
 
   final Progress progress;
   final int level;

@@ -13,7 +13,7 @@ enum TransmuteUpgrade { transmutingSpeed, nextOrb, circles, fewerMaterials }
 enum HeroUpgrade { damage, health, gold, materials, fingerDamage, fingerSize }
 
 /// Upgrades to the mine, paid with ore.
-enum MiningUpgrade { miners, diggingSpeed, nextDepth }
+enum MiningUpgrade { miners, diggingSpeed, nextDepth, richVeins }
 
 /// Upgrades to the hero bought in the mine, paid with ore. They give stats
 /// the other hero upgrades do not.

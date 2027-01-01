@@ -7,7 +7,11 @@ import 'package:idle_mobile_game/game/model/ore.dart';
 import 'package:idle_mobile_game/game/model/player_level.dart';
 import 'package:idle_mobile_game/game/model/unlock.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
+import 'package:idle_mobile_game/game/components/game_button.dart';
+import 'package:idle_mobile_game/game/ui/mine_banner.dart';
+import 'package:idle_mobile_game/game/ui/mine_event_panel.dart';
 import 'package:idle_mobile_game/game/ui/mine_view.dart';
+import 'package:idle_mobile_game/game/ui/testing_popup.dart';
 import 'package:idle_mobile_game/game/ui/popup.dart';
 import 'package:idle_mobile_game/game/ui/resources_popup.dart';
 import 'package:idle_mobile_game/game/ui/unlock_popup.dart';
@@ -27,8 +31,11 @@ void main() {
 
   /// A game where the mine was just unlocked, and Go in its unlock popup
   /// opened it. The transmutationist's popup, which comes first, is put off.
-  Future<IdleGame> openMine(WidgetTester tester) async {
-    final game = IdleGame(testingTools: false);
+  Future<IdleGame> openMine(
+    WidgetTester tester, {
+    bool testingTools = false,
+  }) async {
+    final game = IdleGame(testingTools: testingTools);
     await tester.pumpWidget(IdleGame.widgetFor(game));
     await tester.pump();
     for (var level = 1; level < Balance.mineLevel; level++) {
@@ -132,5 +139,178 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(game.overlays.isActive(WelcomeBackPopup.id), isTrue);
     expect(textOf(tester, 'offline-ore-copper'), startsWith('+'));
+  });
+
+  /// Taps [spot] in the area drawn by [key], which is [size] big before it is
+  /// scaled to the screen.
+  Future<void> tapAt(
+    WidgetTester tester,
+    String key,
+    Size size,
+    Offset spot,
+  ) async {
+    final rect = tester.getRect(find.byKey(ValueKey(key)));
+    final scale = rect.width / size.width;
+    await tester.tapAt(rect.topLeft + spot * scale);
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  testWidgets('an event shows a banner in the battle that opens the mine', (
+    tester,
+  ) async {
+    final game = await openMine(tester);
+    await tapKey(tester, 'mine-back');
+    game.progress.mine.startEvent(MineEvent.gemCave);
+    // Long enough for the banner to slide in.
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(game.overlays.isActive(MineBanner.id), isTrue);
+    expect(find.text(mineEventNews[MineEvent.gemCave]!), findsOneWidget);
+
+    await tapKey(tester, 'mine-banner');
+    expect(game.overlays.isActive(MineBanner.id), isFalse);
+    expect(game.overlays.isActive(MineView.id), isTrue);
+    expect(find.byKey(const ValueKey('event-0')), findsOneWidget);
+  });
+
+  testWidgets('the banner goes away by itself, and the event waits', (
+    tester,
+  ) async {
+    final game = await openMine(tester);
+    await tapKey(tester, 'mine-back');
+    game.progress.mine.startEvent(MineEvent.friendlyMole);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(MineBanner.id), isTrue);
+    await tester.pump(const Duration(seconds: MineBanner.seconds + 1));
+    expect(game.overlays.isActive(MineBanner.id), isFalse);
+    expect(game.progress.mine.events, [MineEvent.friendlyMole]);
+  });
+
+  testWidgets('no banner shows while the player is in the mine', (
+    tester,
+  ) async {
+    final game = await openMine(tester);
+    game.progress.mine.startEvent(MineEvent.treasureCart);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(MineBanner.id), isFalse);
+    expect(find.byKey(const ValueKey('event-0')), findsOneWidget);
+  });
+
+  testWidgets('tapping every gem in a gem cave gives ore', (tester) async {
+    final game = await openMine(tester);
+    final mine = game.progress.mine;
+    mine.startEvent(MineEvent.gemCave);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tapKey(tester, 'event-0');
+    expect(textOf(tester, 'event-text'), 'Tap every gem');
+
+    // Closing before the end keeps the event.
+    await tapKey(tester, '${MineEventPanel.id}-close');
+    expect(mine.events, [MineEvent.gemCave]);
+    await tapKey(tester, 'event-0');
+
+    final before = mine.ores[Ore.copper]!;
+    for (final gem in MineEventPanel.gemSpots) {
+      await tapAt(tester, 'event-area', MineEventPanel.areaSize, gem);
+    }
+    final amount = Balance.gems * Balance.gemHauls * Mine.haulAt(0);
+    // The miner may have dug a little meanwhile.
+    expect(mine.ores[Ore.copper]! - before, greaterThanOrEqualTo(amount));
+    expect(mine.events, isEmpty);
+    expect(textOf(tester, 'event-text'), '+$amount Copper ore');
+    await tapKey(tester, 'event-collect');
+    expect(find.byKey(const ValueKey('event-area')), findsNothing);
+    expect(find.byKey(const ValueKey('event-0')), findsNothing);
+  });
+
+  testWidgets('the lost kitten is found by its eyes, and then digs', (
+    tester,
+  ) async {
+    final game = await openMine(tester);
+    final mine = game.progress.mine;
+    mine.startEvent(MineEvent.lostKitten);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tapKey(tester, 'event-0');
+    // Wrong eyes are bats that fly off, so tapping every pair finds it.
+    for (final eyes in MineEventPanel.eyeSpots) {
+      await tapAt(tester, 'event-area', MineEventPanel.areaSize, eyes);
+    }
+    expect(mine.kittenSeconds, greaterThan(0));
+    expect(textOf(tester, 'event-text'), startsWith('The kitten digs'));
+    await tapKey(tester, 'event-collect');
+    expect(textOf(tester, 'mine-helpers'), startsWith('Kitten digging'));
+  });
+
+  testWidgets('the treasure cart and the mole give their rewards', (
+    tester,
+  ) async {
+    final game = await openMine(tester);
+    final progress = game.progress;
+    progress.mine
+      ..startEvent(MineEvent.treasureCart)
+      ..startEvent(MineEvent.friendlyMole);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tapKey(tester, 'event-0');
+    await tapAt(
+      tester,
+      'event-area',
+      MineEventPanel.areaSize,
+      MineEventPanel.cartCenter,
+    );
+    expect(textOf(tester, 'event-text'), startsWith('+'));
+    await tapKey(tester, 'event-collect');
+
+    await tapKey(tester, 'event-0');
+    await tapAt(
+      tester,
+      'event-area',
+      MineEventPanel.areaSize,
+      MineEventPanel.moleCenter,
+    );
+    expect(progress.mine.moleSeconds, greaterThan(0));
+    await tapKey(tester, 'event-collect');
+    expect(progress.mine.events, isEmpty);
+    expect(textOf(tester, 'mine-helpers'), startsWith('Mole: x2'));
+  });
+
+  testWidgets('tapping a rich vein breaks it for ore', (tester) async {
+    final game = await openMine(tester);
+    final mine = game.progress.mine..startVein();
+    await tester.pump(const Duration(milliseconds: 100));
+    final spot = MineView.veinSpots[mine.vein!.spot];
+    final before = mine.ores[Ore.copper]!;
+    for (var i = 0; i < Balance.veinTaps; i++) {
+      await tapAt(tester, 'mine-scene', const Size(360, 230), spot);
+    }
+    expect(mine.vein, isNull);
+    expect(
+      mine.ores[Ore.copper]! - before,
+      greaterThanOrEqualTo(Balance.veinHauls * Mine.haulAt(0)),
+    );
+  });
+
+  testWidgets('the testing tools start events and veins at once', (
+    tester,
+  ) async {
+    final game = await openMine(tester, testingTools: true);
+    expect(
+      game.world.children.whereType<GameButton>().where(
+        (b) => b.label?.call() == 'Ev',
+      ),
+      hasLength(1),
+    );
+    await tapKey(tester, 'mine-back');
+    game.overlays.add(TestingPopup.id);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tapKey(tester, 'testing-lostKitten');
+    expect(game.progress.mine.events, [MineEvent.lostKitten]);
+    expect(game.overlays.isActive(MineBanner.id), isTrue);
+
+    game.overlays.add(TestingPopup.id);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tapKey(tester, 'testing-vein');
+    expect(game.overlays.isActive(MineView.id), isTrue);
+    expect(game.progress.mine.vein, isNotNull);
   });
 }

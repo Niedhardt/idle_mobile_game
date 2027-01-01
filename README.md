@@ -18,8 +18,11 @@ the player level shows all of the player's stats. When something new unlocks,
 such as the transmutationist, a popup tells the player, and Go takes them there.
 At player level 10 the mine unlocks: miner cats dig eight ores, from copper to
 mithril, each with five depths, even while the game is closed. Ore pays for
-mine upgrades (more miners, digging speed, the next depth) and hero upgrades
-(attack speed, critical hits and regeneration). The blacksmith comes later, and
+mine upgrades (more miners, digging speed, the next depth, rich veins) and
+hero upgrades (attack speed, critical hits and regeneration). Rich veins appear
+while the player watches the mine and break with a few taps. Now and then an
+event happens, such as a lost kitten or a friendly mole: a banner tells the
+player wherever they are, and a small game in the mine gives the reward. The blacksmith comes later, and
 will make bars from ore and orbs.
 
 ## Running it
