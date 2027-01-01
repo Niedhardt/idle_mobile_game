@@ -14,7 +14,7 @@ import 'components/game_button.dart';
 import 'components/health_bar.dart';
 import 'components/meadow.dart';
 import 'components/pixel_art.dart';
-import 'components/slime_component.dart';
+import 'components/monster_component.dart';
 import 'format.dart';
 import 'model/battle.dart';
 import 'model/game_save.dart';
@@ -106,7 +106,7 @@ class IdleGame extends FlameGame {
   int speed = 1;
   static const List<int> testingSpeeds = [1, 5, 20];
 
-  final Map<Enemy, SlimeComponent> _slimes = {};
+  final Map<Enemy, MonsterComponent> _slimes = {};
   late final CharacterComponent _character;
   late final FingerArea _finger;
   late final TextComponent _stageText;
@@ -186,7 +186,7 @@ class IdleGame extends FlameGame {
       ),
       GameButton(
         art: gelArt,
-        artPalette: SlimeComponent.paletteFor(SlimeColor.green),
+        artPalette: MonsterComponent.paletteFor(SlimeColor.green),
         position: Vector2(_width - 6, _topBar / 2),
         size: Vector2(36, 28),
         anchor: Anchor.centerRight,
@@ -300,7 +300,7 @@ class IdleGame extends FlameGame {
         );
       }
       ..onEnemyKilled = (enemy) {
-        final gold = progress.collectDrops(enemy.color, _random);
+        final gold = progress.collectDrops(enemy.monster, _random);
         if (gold > 0) {
           _float(
             '+${formatAmount(gold)} gold',
@@ -476,7 +476,7 @@ class IdleGame extends FlameGame {
     _slimes.clear();
     final positions = _enemyPositions(battle.enemies.length);
     for (final (i, enemy) in battle.enemies.indexed) {
-      _slimes[enemy] = SlimeComponent(enemy, position: positions[i]);
+      _slimes[enemy] = MonsterComponent(enemy, position: positions[i]);
     }
     world.addAll(_slimes.values);
   }

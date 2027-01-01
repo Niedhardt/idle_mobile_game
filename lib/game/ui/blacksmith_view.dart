@@ -5,9 +5,10 @@ import 'package:flutter/widgets.dart';
 
 import '../balance.dart';
 import '../components/pixel_art.dart';
-import '../components/slime_component.dart';
+import '../components/monster_component.dart';
 import '../format.dart';
 import '../idle_game.dart';
+import '../model/game_material.dart';
 import '../model/progress.dart';
 import '../model/slime_color.dart';
 import '../model/smelter.dart';
@@ -51,7 +52,10 @@ class _BlacksmithViewState extends State<BlacksmithView>
   void initState() {
     super.initState();
     _smelter.onBarDone = (color) => _rising.add(
-      _Rising('+1 ${barNames[color]}', SlimeComponent.paletteFor(color)['o']!),
+      _Rising(
+        '+1 ${barNames[color]}',
+        MonsterComponent.paletteFor(color)['o']!,
+      ),
     );
     _ticker = createTicker((elapsed) {
       final dt = (elapsed - _last).inMicroseconds / 1e6;
@@ -138,7 +142,7 @@ class _BlacksmithViewState extends State<BlacksmithView>
             PixelIconButton(
               key: const ValueKey('blacksmith-resources'),
               art: barArt,
-              palette: SlimeComponent.paletteFor(SlimeColor.green),
+              palette: MonsterComponent.paletteFor(SlimeColor.green),
               width: 64,
               height: 32,
               onTap: () =>
@@ -263,10 +267,14 @@ class _BlacksmithViewState extends State<BlacksmithView>
           '${barNames[color]}  ·  '
           '${formatTime(_smelter.secondsLeft(soonest)!)} left';
     } else {
-      final bar = Balance.bars[color]!;
+      // The first material that is missing.
+      final missing = Balance.bars[color]!.materials.entries.firstWhere(
+        (cost) => _smelter.materials[cost.key]! < cost.value,
+        orElse: () => Balance.bars[color]!.materials.entries.first,
+      );
       status =
-          'Waiting for ${materialNames[bar.material]!.toLowerCase()}  ·  '
-          '${_smelter.materials[bar.material]} / ${bar.materials}';
+          'Waiting for ${materialNames[missing.key]!.toLowerCase()}  ·  '
+          '${_smelter.materials[missing.key]} / ${missing.value}';
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -308,7 +316,7 @@ class _BlacksmithViewState extends State<BlacksmithView>
           SizedBox(
             width: 30,
             child: Center(
-              child: PixelArtIcon(barArt, SlimeComponent.paletteFor(color)),
+              child: PixelArtIcon(barArt, MonsterComponent.paletteFor(color)),
             ),
           ),
           const SizedBox(width: 8),
@@ -323,8 +331,7 @@ class _BlacksmithViewState extends State<BlacksmithView>
                 const SizedBox(height: 2),
                 FitText(
                   unlocked
-                      ? '${stats.materials} '
-                            '${materialNames[stats.material]!.toLowerCase()}'
+                      ? '${materialsText(stats.materials)}'
                             '  ·  ${formatTime(stats.seconds)}'
                       : 'Unlocks with an upgrade',
                   style: const TextStyle(color: softInk),
@@ -454,7 +461,7 @@ class _UpgradeRow extends StatelessWidget {
                     Resource.material => materialIcon(cost.material!, pixel: 2),
                     Resource.bar => PixelArtIcon(
                       barArt,
-                      SlimeComponent.paletteFor(cost.color),
+                      MonsterComponent.paletteFor(cost.color),
                       pixel: 2,
                     ),
                   },
@@ -466,6 +473,12 @@ class _UpgradeRow extends StatelessWidget {
     );
   }
 }
+
+/// Such as "30 blue gel + 5 green wing".
+String materialsText(Map<GameMaterial, int> materials) => [
+  for (final MapEntry(key: material, value: amount) in materials.entries)
+    '$amount ${materialNames[material]!.toLowerCase()}',
+].join(' + ');
 
 const Map<BlacksmithUpgrade, String> blacksmithUpgradeNames = {
   BlacksmithUpgrade.smeltingSpeed: 'Smelting speed',

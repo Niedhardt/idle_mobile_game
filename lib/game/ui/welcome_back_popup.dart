@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../components/pixel_art.dart';
-import '../components/slime_component.dart';
+import '../components/monster_component.dart';
 import '../format.dart';
 import '../idle_game.dart';
 import '../model/game_material.dart';
@@ -108,7 +108,7 @@ class WelcomeBackPopup extends StatelessWidget {
           if (report.bars[color]! > 0)
             row(
               'bar-${color.name}',
-              PixelArtIcon(barArt, SlimeComponent.paletteFor(color)),
+              PixelArtIcon(barArt, MonsterComponent.paletteFor(color)),
               barNames[color]!,
               '+${formatAmount(report.bars[color]!)}',
             ),

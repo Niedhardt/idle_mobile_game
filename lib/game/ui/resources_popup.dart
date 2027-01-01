@@ -1,10 +1,11 @@
 import 'package:flutter/widgets.dart';
 
 import '../components/pixel_art.dart';
-import '../components/slime_component.dart';
+import '../components/monster_component.dart';
 import '../format.dart';
 import '../idle_game.dart';
 import '../model/game_material.dart';
+import '../model/monster.dart';
 import '../model/slime_color.dart';
 import 'popup.dart';
 
@@ -49,7 +50,7 @@ class _ResourcesPopupState extends State<ResourcesPopup>
           for (final color in SlimeColor.values)
             _row(
               'bar-${color.name}',
-              PixelArtIcon(barArt, SlimeComponent.paletteFor(color)),
+              PixelArtIcon(barArt, MonsterComponent.paletteFor(color)),
               barNames[color]!,
               progress.smelter.bars[color]!,
             ),
@@ -88,12 +89,19 @@ const Map<GameMaterial, String> materialNames = {
   GameMaterial.blueGel: 'Blue gel',
   GameMaterial.redGel: 'Red gel',
   GameMaterial.purpleGel: 'Purple gel',
+  GameMaterial.greenWing: 'Green wing',
+  GameMaterial.blueWing: 'Blue wing',
+  GameMaterial.redWing: 'Red wing',
+  GameMaterial.purpleWing: 'Purple wing',
 };
 
 /// The picture of [material], in its colour.
 Widget materialIcon(GameMaterial material, {double pixel = 3}) => PixelArtIcon(
-  gelArt,
-  SlimeComponent.paletteFor(material.color),
+  switch (material.kind) {
+    MonsterKind.slime => gelArt,
+    MonsterKind.bat => wingArt,
+  },
+  MonsterComponent.paletteFor(material.color),
   pixel: pixel,
 );
 

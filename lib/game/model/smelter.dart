@@ -112,9 +112,16 @@ class Smelter {
   }
 
   /// Whether there are enough materials for another bar of [color].
-  bool canAfford(SlimeColor color) {
-    final bar = Balance.bars[color]!;
-    return materials[bar.material]! >= bar.materials;
+  bool canAfford(SlimeColor color) => Balance.bars[color]!.materials.entries
+      .every((cost) => materials[cost.key]! >= cost.value);
+
+  /// Adds [sign] times the materials of a bar of [color]: -1 pays for it,
+  /// 1 gives them back.
+  void _addMaterials(SlimeColor color, int sign) {
+    for (final MapEntry(key: material, value: amount)
+        in Balance.bars[color]!.materials.entries) {
+      materials[material] = materials[material]! + sign * amount;
+    }
   }
 
   /// Switches to bars of [color]. Bars that were not done are stopped, and
@@ -126,8 +133,7 @@ class Smelter {
     final previous = _selected;
     for (var i = 0; i < _furnaces.length; i++) {
       if (_furnaces[i] != null) {
-        final bar = Balance.bars[previous]!;
-        materials[bar.material] = materials[bar.material]! + bar.materials;
+        _addMaterials(previous!, 1);
         _furnaces[i] = null;
       }
     }
@@ -182,8 +188,7 @@ class Smelter {
 
   void _fillOne(int i, SlimeColor color) {
     if (_furnaces[i] == null && canAfford(color)) {
-      final bar = Balance.bars[color]!;
-      materials[bar.material] = materials[bar.material]! - bar.materials;
+      _addMaterials(color, -1);
       _furnaces[i] = 0;
     }
   }

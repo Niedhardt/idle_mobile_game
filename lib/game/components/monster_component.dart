@@ -4,16 +4,30 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 
 import '../model/battle.dart';
+import '../model/monster.dart';
 import '../model/slime_color.dart';
 import 'health_bar.dart';
 import 'pixel_art.dart';
 
-class SlimeComponent extends PositionComponent {
-  SlimeComponent(this.enemy, {super.position})
-    : super(
-        size: Vector2(slimeArt.width * _pixel, slimeArt.height * _pixel),
-        anchor: Anchor.bottomCenter,
-      );
+/// A monster in the battle: a slime that hops, or a bat that flies.
+class MonsterComponent extends PositionComponent {
+  MonsterComponent(this.enemy, {super.position})
+    : super(size: _sizeOf(enemy.monster.kind), anchor: Anchor.bottomCenter);
+
+  /// How high above the ground bats fly.
+  static const double _flyHeight = 28;
+  static const double _flapTime = 0.18;
+
+  static Vector2 _sizeOf(MonsterKind kind) => switch (kind) {
+    MonsterKind.slime => Vector2(
+      slimeArt.width * _pixel,
+      slimeArt.height * _pixel,
+    ),
+    MonsterKind.bat => Vector2(
+      batUpArt.width * _pixel,
+      batUpArt.height * _pixel + _flyHeight,
+    ),
+  };
 
   static const double _pixel = 4;
   static const double _hopTime = 0.3;
@@ -21,7 +35,7 @@ class SlimeComponent extends PositionComponent {
   static const double _deathTime = 0.25;
 
   final Enemy enemy;
-  late final Map<String, Color> _palette = paletteFor(enemy.color);
+  late final Map<String, Color> _palette = paletteFor(enemy.monster.color);
 
   double _time = 0;
   double _hop = 0;
@@ -60,6 +74,30 @@ class SlimeComponent extends PositionComponent {
 
   @override
   void render(Canvas canvas) {
+    switch (enemy.monster.kind) {
+      case MonsterKind.slime:
+        _renderSlime(canvas);
+      case MonsterKind.bat:
+        _renderBat(canvas);
+    }
+  }
+
+  void _renderBat(Canvas canvas) {
+    final tint = _flash > 0 ? const Color(0xFFFFFFFF) : null;
+    final fall = min(1.0, _death / _deathTime);
+    // It bobs while it flies, swoops down to attack and drops when defeated.
+    final bob = sin(_time * 4) * 3;
+    final swoop = sin(_hop / _hopTime * pi) * 16;
+    final art = (_time / _flapTime).floor().isEven ? batUpArt : batDownArt;
+    canvas.save();
+    canvas.translate(width / 2, bob + swoop + fall * _flyHeight);
+    canvas.scale(1, 1 - fall * 0.6);
+    canvas.translate(-width / 2, 0);
+    art.render(canvas, _pixel, _palette, tint: tint);
+    canvas.restore();
+  }
+
+  void _renderSlime(Canvas canvas) {
     // Squash and stretch from the bottom, so the slime stays on the ground.
     final wobble = sin(_time * 5) * 0.05;
     final melt = min(1.0, _death / _deathTime);

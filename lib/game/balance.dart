@@ -1,4 +1,5 @@
 import 'model/game_material.dart';
+import 'model/monster.dart';
 import 'model/slime_color.dart';
 import 'model/upgrade.dart';
 
@@ -33,38 +34,72 @@ abstract final class Balance {
   /// Seconds between an enemy's attacks. The same for every enemy.
   static const double enemyAttackInterval = 1.5;
 
-  static const Map<SlimeColor, EnemyStats> slimes = {
-    SlimeColor.green: EnemyStats(
+  /// Each monster's stats. Bats, on stages 14 to 26, start at twice the
+  /// strongest slime.
+  static const Map<Monster, EnemyStats> monsters = {
+    Monster.greenSlime: EnemyStats(
       material: GameMaterial.greenGel,
+      materials: 1,
       health: 10,
       damage: 1,
       gold: 1,
-      materials: 1,
       experience: 1,
     ),
-    SlimeColor.blue: EnemyStats(
+    Monster.blueSlime: EnemyStats(
       material: GameMaterial.blueGel,
+      materials: 1,
       health: 25,
       damage: 3,
       gold: 3,
-      materials: 1,
       experience: 3,
     ),
-    SlimeColor.red: EnemyStats(
+    Monster.redSlime: EnemyStats(
       material: GameMaterial.redGel,
+      materials: 1,
       health: 60,
       damage: 8,
       gold: 8,
-      materials: 1,
       experience: 8,
     ),
-    SlimeColor.purple: EnemyStats(
+    Monster.purpleSlime: EnemyStats(
       material: GameMaterial.purpleGel,
+      materials: 1,
       health: 150,
       damage: 20,
       gold: 20,
-      materials: 1,
       experience: 20,
+    ),
+    Monster.greenBat: EnemyStats(
+      material: GameMaterial.greenWing,
+      materials: 1,
+      health: 300,
+      damage: 40,
+      gold: 40,
+      experience: 40,
+    ),
+    Monster.blueBat: EnemyStats(
+      material: GameMaterial.blueWing,
+      materials: 1,
+      health: 600,
+      damage: 80,
+      gold: 80,
+      experience: 80,
+    ),
+    Monster.redBat: EnemyStats(
+      material: GameMaterial.redWing,
+      materials: 1,
+      health: 1200,
+      damage: 160,
+      gold: 160,
+      experience: 160,
+    ),
+    Monster.purpleBat: EnemyStats(
+      material: GameMaterial.purpleWing,
+      materials: 1,
+      health: 2400,
+      damage: 320,
+      gold: 320,
+      experience: 320,
     ),
   };
 
@@ -81,27 +116,24 @@ abstract final class Balance {
 
   // Blacksmith.
 
-  /// The material one bar of each colour is smelted from, how much, and how
+  /// The materials one bar of each colour is smelted from, and how
   /// long it takes.
   static const Map<SlimeColor, BarStats> bars = {
     SlimeColor.green: BarStats(
-      material: GameMaterial.greenGel,
-      materials: 20,
+      materials: {GameMaterial.greenGel: 20},
       seconds: 300,
     ),
+    // From blue on, bars also need wings from the bats, one colour weaker.
     SlimeColor.blue: BarStats(
-      material: GameMaterial.blueGel,
-      materials: 30,
+      materials: {GameMaterial.blueGel: 30, GameMaterial.greenWing: 5},
       seconds: 600,
     ),
     SlimeColor.red: BarStats(
-      material: GameMaterial.redGel,
-      materials: 40,
+      materials: {GameMaterial.redGel: 40, GameMaterial.blueWing: 5},
       seconds: 1200,
     ),
     SlimeColor.purple: BarStats(
-      material: GameMaterial.purpleGel,
-      materials: 50,
+      materials: {GameMaterial.purpleGel: 50, GameMaterial.redWing: 5},
       seconds: 2400,
     ),
   };
@@ -273,16 +305,10 @@ class EnemyStats {
 }
 
 class BarStats {
-  const BarStats({
-    required this.material,
-    required this.materials,
-    required this.seconds,
-  });
+  const BarStats({required this.materials, required this.seconds});
 
-  final GameMaterial material;
-
-  /// How much of [material] one bar takes.
-  final int materials;
+  /// The materials one bar takes, and how much of each.
+  final Map<GameMaterial, int> materials;
   final double seconds;
 }
 

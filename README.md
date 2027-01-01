@@ -2,10 +2,10 @@
 
 An idle mobile game inspired by Idle Obelisk Miner, built with Flutter and Flame
 for Android and iOS, with a web version mainly for testing. The game is set in a cat kingdom.
-A chonky cat fights slimes automatically through 13 stages, and the player
-helps by holding a finger on them. Gold buys upgrades. Monsters drop
-materials: each kind of monster drops its own, and each slime colour drops its
-own gel. Every kill gives experience, which raises the player level.
+A chonky cat fights monsters automatically through 26 stages: slimes on
+stages 1 to 13 and bats on 14 to 26. The player helps by holding a finger on
+them. Gold buys upgrades. Monsters drop materials: each kind of monster drops
+its own, gel from slimes and wings from bats, in four colours. Every kill gives experience, which raises the player level.
 At player level 5 the blacksmith unlocks: a grey cat who smelts materials into
 bars, one after another, even while the player is in the battle. Materials and
 bars pay for blacksmith upgrades (faster smelting, new colours of bar, more

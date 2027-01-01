@@ -110,7 +110,7 @@ void main() {
       expect(battle.enemies, isEmpty);
       runUntil(battle, () => battle.phase == BattlePhase.fighting);
       expect(battle.level, 2);
-      expect(battle.enemies.map((e) => e.color.name), [
+      expect(battle.enemies.map((e) => e.monster.color.name), [
         'green',
         'green',
         'green',

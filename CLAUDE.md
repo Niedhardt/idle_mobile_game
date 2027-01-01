@@ -26,8 +26,11 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
 - `lib/main.dart` only starts the app. Game code goes in `lib/game/`:
   - `balance.dart`: every number that affects difficulty or pacing.
   - `model/`: the rules, in plain Dart without Flame, so they can be tested alone.
-    What monsters drop are materials, in `model/game_material.dart`. Each kind
-    of monster drops its own material, such as gel from slimes.
+    Monsters are in `model/monster.dart`: each kind in four colours, with its
+    own 13 stages. What they drop are materials, in `model/game_material.dart`.
+    Each kind of monster drops its own material, such as gel from slimes.
+    A new kind needs its monsters, materials, stats in `balance.dart`, art in
+    `pixel_art.dart` and drawing in `components/monster_component.dart`.
   - `components/`: how things are drawn. Pixel art is text in `pixel_art.dart`.
   - `ui/`: popups, built as Flutter widgets and shown as Flame overlays. They
     are registered in `IdleGame.widgetFor`. Menus with many options go here,

@@ -65,7 +65,7 @@ void main() {
     final random = Random(1);
     live
       ..auto = true
-      ..onEnemyKilled = ((enemy) => played.collectDrops(enemy.color, random))
+      ..onEnemyKilled = ((enemy) => played.collectDrops(enemy.monster, random))
       ..update(const Duration(minutes: 10).inSeconds.toDouble());
     expect(progress.experience, played.experience);
     expect(progress.kills, played.kills);
@@ -101,7 +101,7 @@ void main() {
     final random = Random(1);
     copy
       ..auto = true
-      ..onEnemyKilled = ((enemy) => played.collectDrops(enemy.color, random))
+      ..onEnemyKilled = ((enemy) => played.collectDrops(enemy.monster, random))
       ..onLevelCleared = ((level) => cleared = max(cleared, level))
       ..update(const Duration(minutes: 30).inSeconds.toDouble());
 

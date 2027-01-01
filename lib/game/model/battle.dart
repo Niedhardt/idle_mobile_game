@@ -2,19 +2,19 @@ import 'dart:math';
 
 import '../balance.dart';
 import 'level.dart';
-import 'slime_color.dart';
+import 'monster.dart';
 
 enum BattlePhase { betweenWaves, fighting, defeated }
 
 class Enemy {
-  Enemy(this.color) : health = Balance.slimes[color]!.health;
+  Enemy(this.monster) : health = Balance.monsters[monster]!.health;
 
-  final SlimeColor color;
+  final Monster monster;
   double health;
   double _attackTimer = Balance.enemyAttackInterval;
 
-  double get maxHealth => Balance.slimes[color]!.health;
-  double get damage => Balance.slimes[color]!.damage;
+  double get maxHealth => Balance.monsters[monster]!.health;
+  double get damage => Balance.monsters[monster]!.damage;
   bool get isAlive => health > 0;
 }
 

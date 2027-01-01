@@ -3,6 +3,7 @@ import 'dart:math';
 import '../balance.dart';
 import 'battle.dart';
 import 'game_material.dart';
+import 'monster.dart';
 import 'player_level.dart';
 import 'slime_color.dart';
 import 'smelter.dart';
@@ -189,8 +190,8 @@ class Progress {
   }
 
   /// Adds the drops of a killed enemy. Returns the gold, which is often 0.
-  int collectDrops(SlimeColor color, Random random) {
-    final stats = Balance.slimes[color]!;
+  int collectDrops(Monster monster, Random random) {
+    final stats = Balance.monsters[monster]!;
     kills++;
     _dropMaterial(stats.material, stats.materials, random);
     experience += stats.experience;

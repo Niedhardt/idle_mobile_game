@@ -23,7 +23,7 @@ void main() {
   });
 
   test('killing the whole wave in the first strike means taking no damage', () {
-    final battle = Battle(damage: 1000, targets: 4, enemyCount: 4);
+    final battle = Battle(damage: 10000, targets: 4, enemyCount: 4);
     runUntil(battle, () => battle.level == Level.last);
     expect(battle.health, battle.maxHealth);
   });
@@ -58,7 +58,7 @@ void main() {
 
   test('the last level repeats', () {
     var waves = 0;
-    final battle = Battle(damage: 1000)..onEnemiesChanged = () => waves++;
+    final battle = Battle(damage: 10000)..onEnemiesChanged = () => waves++;
     runUntil(battle, () => waves == Level.last + 3);
     expect(battle.level, Level.last);
   });

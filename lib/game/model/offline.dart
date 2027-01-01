@@ -74,7 +74,7 @@ OfflineReport? playOffline({
       health: battle.health,
       auto: autoBefore,
     )
-    ..onEnemyKilled = (enemy) => progress.collectDrops(enemy.color, random);
+    ..onEnemyKilled = (enemy) => progress.collectDrops(enemy.monster, random);
   // A defeat starts over on stage 1 with Auto on, as when playing.
   var defeated = false;
   offline.onDefeat = () => defeated = true;

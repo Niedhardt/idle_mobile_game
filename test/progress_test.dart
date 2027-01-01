@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idle_mobile_game/game/balance.dart';
+import 'package:idle_mobile_game/game/model/monster.dart';
 import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
 import 'package:idle_mobile_game/game/model/slime_color.dart';
@@ -13,9 +14,9 @@ void main() {
       final progress = Progress();
       final never = _FixedRandom(0.99);
       for (var i = 0; i < Balance.guaranteedGoldKills; i++) {
-        expect(progress.collectDrops(SlimeColor.green, never), 1);
+        expect(progress.collectDrops(Monster.greenSlime, never), 1);
       }
-      expect(progress.collectDrops(SlimeColor.green, never), 0);
+      expect(progress.collectDrops(Monster.greenSlime, never), 0);
       expect(
         progress.materials[GameMaterial.greenGel],
         Balance.guaranteedGoldKills + 1,
@@ -25,10 +26,10 @@ void main() {
 
     test('slimes drop only gel of their own colour', () {
       final progress = Progress()
-        ..collectDrops(SlimeColor.purple, _FixedRandom(0.99));
+        ..collectDrops(Monster.purpleSlime, _FixedRandom(0.99));
       expect(
         progress.materials[GameMaterial.purpleGel],
-        Balance.slimes[SlimeColor.purple]!.materials,
+        Balance.monsters[Monster.purpleSlime]!.materials,
       );
       for (final other in [
         GameMaterial.greenGel,
@@ -44,7 +45,7 @@ void main() {
       final random = Random(1);
       var drops = 0;
       for (var i = 0; i < 10000; i++) {
-        if (progress.collectDrops(SlimeColor.blue, random) > 0) {
+        if (progress.collectDrops(Monster.blueSlime, random) > 0) {
           drops++;
         }
       }
@@ -52,7 +53,10 @@ void main() {
     });
 
     test('stronger slimes drop more gold and experience', () {
-      final stats = [for (final c in SlimeColor.values) Balance.slimes[c]!];
+      final stats = [
+        for (final c in SlimeColor.values)
+          Balance.monsters[Monster.of(MonsterKind.slime, c)]!,
+      ];
       for (var i = 1; i < stats.length; i++) {
         expect(stats[i].gold, greaterThan(stats[i - 1].gold));
         expect(stats[i].experience, greaterThan(stats[i - 1].experience));
@@ -172,14 +176,14 @@ void main() {
   });
 
   test('kills give gel of their own colour and experience', () {
-    final progress = Progress()..collectDrops(SlimeColor.red, Random(1));
+    final progress = Progress()..collectDrops(Monster.redSlime, Random(1));
     expect(
       progress.materials[GameMaterial.redGel],
-      Balance.slimes[SlimeColor.red]!.materials,
+      Balance.monsters[Monster.redSlime]!.materials,
     );
     expect(progress.materials[GameMaterial.greenGel], 0);
     expect(progress.materials[GameMaterial.purpleGel], 0);
-    expect(progress.experience, Balance.slimes[SlimeColor.red]!.experience);
+    expect(progress.experience, Balance.monsters[Monster.redSlime]!.experience);
   });
 }
 

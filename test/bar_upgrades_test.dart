@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idle_mobile_game/game/balance.dart';
+import 'package:idle_mobile_game/game/model/monster.dart';
 import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
 import 'package:idle_mobile_game/game/model/slime_color.dart';
@@ -115,12 +116,12 @@ void main() {
       for (var i = 0; i < 4; i++) {
         progress.buyHero(HeroUpgrade.materials);
       }
-      final slime = Balance.slimes[SlimeColor.purple]!;
+      final slime = Balance.monsters[Monster.purpleSlime]!;
       final gel =
           slime.materials *
           (1 + 4 * Balance.heroUpgradeSteps[HeroUpgrade.materials]!);
       progress.materials[GameMaterial.purpleGel] = 0;
-      final gold = progress.collectDrops(SlimeColor.purple, _AlwaysLow());
+      final gold = progress.collectDrops(Monster.purpleSlime, _AlwaysLow());
       expect(
         gold,
         (slime.gold * (1 + Balance.heroUpgradeSteps[HeroUpgrade.gold]!))

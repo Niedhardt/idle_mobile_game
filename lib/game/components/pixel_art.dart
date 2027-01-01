@@ -48,6 +48,40 @@ const slimeArt = PixelArt([
   '.oooooooooooo.',
 ]);
 
+/// A bat, with its wings up and then down, in the same colours as the slime.
+const batUpArt = PixelArt([
+  'o....o....o....o',
+  'oo...oo..oo...oo',
+  'obo.obboobbo.obo',
+  'oblbobebbeboblbo',
+  '.obbocbmmbcobbo.',
+  '..oobbbbbbbboo..',
+  '....obbbbbbo....',
+  '.....oooooo.....',
+]);
+
+const batDownArt = PixelArt([
+  '................',
+  '.....o....o.....',
+  '.....oo..oo.....',
+  '....obboobbo....',
+  'ooooobebbebooooo',
+  'obbbocbmmbcobbbo',
+  '.obl.obbbbo.lbo.',
+  '..o...oooo...o..',
+]);
+
+/// A bat's wing, the material bats drop.
+const wingArt = PixelArt([
+  '......oo',
+  '....oobo',
+  '..oobblo',
+  '.obbbblo',
+  'obbbbbbo',
+  'obobobo.',
+  '.o.o.o..',
+]);
+
 /// The hero: a round, chonky cat, sitting, with its tail up.
 /// o outline, f fur, d stripe, w cream, p pink, e eye, s eye shine, c cheek,
 /// m mouth.

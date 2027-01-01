@@ -102,7 +102,8 @@ void main() {
     final smelter = game.progress.smelter;
     expect(textOf(tester, 'furnace-status'), 'Pick a bar to smelt');
 
-    game.progress.materials[GameMaterial.greenGel] = green.materials;
+    game.progress.materials[GameMaterial.greenGel] =
+        green.materials[GameMaterial.greenGel]!;
     await tapKey(tester, 'smelt-green');
     expect(smelter.selected, SlimeColor.green);
     expect(smelter.isSmelting(0), isTrue);
@@ -120,7 +121,8 @@ void main() {
 
   testWidgets('smelting keeps going in the battle', (tester) async {
     final game = await openBlacksmith(tester);
-    game.progress.materials[GameMaterial.greenGel] = green.materials;
+    game.progress.materials[GameMaterial.greenGel] =
+        green.materials[GameMaterial.greenGel]!;
     await tapKey(tester, 'smelt-green');
     await tapKey(tester, 'blacksmith-back');
     expect(game.overlays.isActive(BlacksmithView.id), isFalse);

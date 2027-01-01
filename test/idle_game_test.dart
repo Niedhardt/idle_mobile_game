@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:idle_mobile_game/game/balance.dart';
 import 'package:idle_mobile_game/game/components/game_button.dart';
 import 'package:idle_mobile_game/game/components/pixel_art.dart';
-import 'package:idle_mobile_game/game/components/slime_component.dart';
+import 'package:idle_mobile_game/game/components/monster_component.dart';
 import 'package:idle_mobile_game/game/idle_game.dart';
 import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/battle.dart';
@@ -89,13 +89,13 @@ void main() {
 
     await pumpUntil(tester, () => battle.phase == BattlePhase.fighting);
     await tester.pump(const Duration(milliseconds: 50));
-    expect(game.world.children.whereType<SlimeComponent>(), hasLength(5));
+    expect(game.world.children.whereType<MonsterComponent>(), hasLength(5));
 
     await pumpUntil(tester, () => battle.phase == BattlePhase.defeated);
     await pumpUntil(tester, () => battle.phase == BattlePhase.fighting);
     await tester.pump(const Duration(milliseconds: 50));
     expect(battle.level, 1);
-    expect(game.world.children.whereType<SlimeComponent>(), hasLength(5));
+    expect(game.world.children.whereType<MonsterComponent>(), hasLength(5));
     expect(progress.kills, greaterThan(0));
   });
 
@@ -262,7 +262,7 @@ void main() {
     await pumpUntil(tester, () => game.battle.phase == BattlePhase.fighting);
     await tester.pump(const Duration(milliseconds: 50));
 
-    final slime = game.world.children.whereType<SlimeComponent>().single;
+    final slime = game.world.children.whereType<MonsterComponent>().single;
     final target = game.camera.localToGlobal(
       slime.position - Vector2(0, slime.height / 2),
     );

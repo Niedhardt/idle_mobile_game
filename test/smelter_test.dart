@@ -20,8 +20,25 @@ void main() {
     expect(smelter.materials[GameMaterial.greenGel], 100);
   });
 
+  test('blue bars also need green wings', () {
+    final blue = Balance.bars[SlimeColor.blue]!.materials;
+    final smelter =
+        Smelter(
+            materials: {for (final m in GameMaterial.values) m: 0},
+            unlockedBars: 2,
+          )
+          ..materials[GameMaterial.blueGel] = blue[GameMaterial.blueGel]!
+          ..select(SlimeColor.blue);
+    expect(smelter.isSmelting(0), isFalse, reason: 'no wings yet');
+    smelter.materials[GameMaterial.greenWing] = blue[GameMaterial.greenWing]!;
+    smelter.update(0);
+    expect(smelter.isSmelting(0), isTrue);
+    expect(smelter.materials.values, everyElement(0));
+  });
+
   test('a green bar takes its time and its gel', () {
-    final smelter = smelterWith(green.materials)..select(SlimeColor.green);
+    final smelter = smelterWith(green.materials[GameMaterial.greenGel]!)
+      ..select(SlimeColor.green);
     expect(
       smelter.materials[GameMaterial.greenGel],
       0,
@@ -40,7 +57,7 @@ void main() {
 
   test('bars smelt one after another while there is gel', () {
     final done = <SlimeColor>[];
-    final smelter = smelterWith(green.materials * 3 + 1)
+    final smelter = smelterWith(green.materials[GameMaterial.greenGel]! * 3 + 1)
       ..onBarDone = done.add
       ..select(SlimeColor.green)
       ..update(green.seconds * 5);
@@ -54,13 +71,14 @@ void main() {
       ..select(SlimeColor.green)
       ..update(10);
     expect(smelter.isSmelting(0), isFalse);
-    smelter.materials[GameMaterial.greenGel] = green.materials;
+    smelter.materials[GameMaterial.greenGel] =
+        green.materials[GameMaterial.greenGel]!;
     smelter.update(1);
     expect(smelter.isSmelting(0), isTrue);
   });
 
   test('tapping the furnace speeds it up a little', () {
-    final smelter = smelterWith(green.materials)
+    final smelter = smelterWith(green.materials[GameMaterial.greenGel]!)
       ..select(SlimeColor.green)
       ..help();
     expect(
@@ -79,7 +97,8 @@ void main() {
   test('a smelter in a save reads back the same, halfway through a bar', () {
     // Enough gel for two bars, and 5 over.
     final progress = Progress()
-      ..materials[GameMaterial.greenGel] = green.materials * 2 + 5;
+      ..materials[GameMaterial.greenGel] =
+          green.materials[GameMaterial.greenGel]! * 2 + 5;
     progress.smelter
       ..select(SlimeColor.green)
       ..update(green.seconds + 12.5);
