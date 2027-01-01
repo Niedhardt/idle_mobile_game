@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 This repository holds the code for an idle mobile game inspired by Idle Obelisk
-Miner. There is no code yet.
+Miner.
 
 - **Engine:** Flutter with Flame
 - **Platforms:** Android, iOS and web. Web is mainly for testing.
@@ -15,4 +15,16 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
 
 ## Specific to this repository
 
-Add build commands, architecture and conventions here as they are decided.
+| Task | Command |
+| --- | --- |
+| Install dependencies | `flutter pub get` |
+| Run in the browser | `flutter run -d chrome` |
+| Static analysis | `flutter analyze` |
+| Tests | `flutter test` |
+| Format | `dart format lib test` |
+
+- `lib/main.dart` only starts the app. Game code goes in `lib/game/`, with
+  `IdleGame` in `idle_game.dart` as the root.
+- Run the formatter, analysis and tests before committing.
+- The app ID uses the placeholder `com.example`. It must be replaced before the
+  first app store upload.

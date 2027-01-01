@@ -1,3 +1,20 @@
 # JetBrains IDE files
 .idea/
 *.iml
+
+# Flutter and Dart
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Symbol and obfuscation output
+app.*.symbols
+app.*.map.json
+
+# Android Studio build output
+/android/app/debug
+/android/app/profile
+/android/app/release
