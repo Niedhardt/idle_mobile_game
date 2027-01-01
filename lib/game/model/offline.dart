@@ -38,10 +38,11 @@ class OfflineReport {
   final int levelAfter;
 }
 
-/// Plays the time away at [Balance.offlineSpeed]: the battle with Auto on and
-/// no finger, and the furnaces. Adds what was earned to [progress] and starts
-/// a new run in [battle] on the highest stage that was cleared. Returns null
-/// when the time away is too short to count.
+/// Plays the time away at [Balance.offlineSpeed]: the battle with no finger,
+/// and the furnaces. Adds what was earned to [progress] and starts a new run
+/// in [battle]. With Auto on, the hero moves up and ends on the highest stage
+/// that was cleared. With Auto off, it stays on the chosen stage, unless it
+/// was defeated there. Returns null when the time away is too short to count.
 OfflineReport? playOffline({
   required Progress progress,
   required Battle battle,
@@ -60,6 +61,7 @@ OfflineReport? playOffline({
   final experience = progress.experience;
   final levelBefore = progress.playerLevel.level;
   final stageBefore = battle.level;
+  final autoBefore = battle.auto;
 
   // A copy of the battle, so the screen does not follow every wave.
   final offline = Battle();
@@ -69,9 +71,12 @@ OfflineReport? playOffline({
       level: battle.level,
       highestLevel: battle.highestLevel,
       health: battle.health,
-      auto: true,
+      auto: autoBefore,
     )
     ..onEnemyKilled = (enemy) => progress.collectDrops(enemy.color, random);
+  // A defeat starts over on stage 1 with Auto on, as when playing.
+  var defeated = false;
+  offline.onDefeat = () => defeated = true;
   // The hero ends on the highest stage it cleared, where it is strong enough
   // to stay, rather than where a run happened to end.
   var cleared = 0;
@@ -106,8 +111,17 @@ OfflineReport? playOffline({
   // The furnaces use the gel that was there and the gel that was earned.
   progress.smelter.update(seconds);
 
-  // When nothing was cleared, the hero stays where it was.
-  battle.startRunAt(cleared > 0 ? cleared : stageBefore);
+  if (!autoBefore && !defeated) {
+    // The player chose this stage, for example to farm its gel.
+    battle.startRunAt(
+      stageBefore,
+      auto: false,
+      highestLevel: offline.highestLevel,
+    );
+  } else {
+    // When nothing was cleared, the hero stays where it was.
+    battle.startRunAt(cleared > 0 ? cleared : stageBefore);
+  }
 
   return OfflineReport(
     away: counted,

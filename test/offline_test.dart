@@ -109,6 +109,20 @@ void main() {
     expect(battle.health, battle.maxHealth);
   });
 
+  test('with Auto off, the hero stays on the chosen stage', () {
+    final (progress, battle) = newGame();
+    battle.auto = false;
+    final report = away(progress, battle, const Duration(hours: 1))!;
+    expect(report.stageAfter, 1);
+    expect(battle.level, 1);
+    expect(battle.auto, isFalse);
+    expect(battle.canGoUp, isTrue);
+    expect(report.gels[SlimeColor.green], greaterThan(0));
+    for (final color in SlimeColor.values.skip(1)) {
+      expect(report.gels[color], 0);
+    }
+  });
+
   test('a hero too weak for its stage ends on a stage it can clear', () {
     final (progress, battle) = newGame();
     battle.restoreRun(level: 12, highestLevel: 12, health: 20, auto: false);

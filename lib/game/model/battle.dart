@@ -108,13 +108,16 @@ class Battle {
     this.auto = auto;
   }
 
-  /// Starts a new run on [level], with full health and Auto on, such as
-  /// after time away.
-  void startRunAt(int level) {
+  /// Starts a new run on [level] with full health, such as after time away.
+  /// With [auto] off, the arrows can go up to [highestLevel].
+  void startRunAt(int level, {bool auto = true, int? highestLevel}) {
     this.level = level.clamp(1, Level.last);
-    highestLevel = this.level;
+    this.highestLevel = max(
+      this.level,
+      highestLevel ?? this.level,
+    ).clamp(1, Level.last);
     health = maxHealth;
-    auto = true;
+    this.auto = auto;
     _leaveFor(this.level);
   }
 
