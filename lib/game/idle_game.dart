@@ -25,6 +25,7 @@ import 'model/slime_color.dart';
 import 'model/unlock.dart';
 import 'model/upgrade.dart';
 import 'save_store.dart';
+import 'ui/mine_view.dart';
 import 'ui/transmutationist_view.dart';
 import 'ui/resources_popup.dart';
 import 'ui/stats_popup.dart';
@@ -68,6 +69,9 @@ class IdleGame extends FlameGame {
           TransmutationistView(game: game),
       ResourcesPopup.transmutationistId: (context, game) =>
           ResourcesPopup(game: game, withOrbs: true),
+      MineView.id: (context, game) => MineView(game: game),
+      ResourcesPopup.mineId: (context, game) =>
+          ResourcesPopup(game: game, withOres: true),
     },
   );
 
@@ -279,15 +283,15 @@ class IdleGame extends FlameGame {
             _notice('Unlocks at Lv ${Balance.transmutationistLevel}'),
         onPressed: () => overlays.add(TransmutationistView.id),
       ),
+      // The blacksmith will open from inside the mine.
       GameButton(
-        art: blacksmithIconArt,
+        art: pickaxeIconArt,
         position: Vector2(268, barMiddle),
         size: Vector2(42, 32),
         anchor: Anchor.centerLeft,
-        // The blacksmith is not designed yet.
-        locked: () => '',
-        onLocked: () => _notice('The blacksmith comes later'),
-        onPressed: () {},
+        locked: () => mineOpen ? null : 'Lv ${Balance.mineLevel}',
+        onLocked: () => _notice('Unlocks at Lv ${Balance.mineLevel}'),
+        onPressed: () => overlays.add(MineView.id),
       ),
       GameButton(
         art: moreIconArt,
@@ -309,10 +313,12 @@ class IdleGame extends FlameGame {
         final slime = _slimes[enemy]!..showHit();
         // Spread out, so hits from the finger and the sword do not overlap.
         final spread = Vector2((_random.nextDouble() - 0.5) * 36, 0);
+        // Only a critical hit does more than the character's damage.
+        final critical = damage > battle.damage;
         _float(
-          formatAmount(damage),
+          critical ? '${formatAmount(damage)}!' : formatAmount(damage),
           slime.position - Vector2(0, 68) + spread,
-          _ink,
+          critical ? const Color(0xFFC22F4A) : _ink,
         );
       }
       ..onEnemyKilled = (enemy) {
@@ -348,8 +354,12 @@ class IdleGame extends FlameGame {
     }
     final step = min(dt, _maxFrame) * speed;
     battle.update(step);
-    // The circles keep going while the player is in the battle.
+    // The circles and the miners keep going while the player is in the
+    // battle.
     progress.transmuter.update(step);
+    if (mineOpen) {
+      progress.mine.update(step);
+    }
     _checkPlayerLevel();
     _stageText.text = 'Stage ${battle.level}';
     _playerLevelText.text = 'Lv ${progress.playerLevel.level}';
@@ -454,6 +464,18 @@ class IdleGame extends FlameGame {
   /// Returns whether the player could afford it.
   bool buy(Upgrade upgrade) {
     if (!progress.buy(upgrade)) {
+      return false;
+    }
+    _applyProgress();
+    return true;
+  }
+
+  /// Whether the player level is high enough for the mine.
+  bool get mineOpen => progress.playerLevel.level >= Balance.mineLevel;
+
+  /// Returns whether the player could afford it.
+  bool buyMineHero(MineHeroUpgrade upgrade) {
+    if (!progress.buyMineHero(upgrade)) {
       return false;
     }
     _applyProgress();

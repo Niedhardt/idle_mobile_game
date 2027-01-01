@@ -15,8 +15,12 @@ The game saves itself on the device, and keeps playing at half speed while it
 is closed, for up to 24 hours. With Auto off, the hero stays on the chosen
 stage while the game is closed, so the player can farm one material. Tapping
 the player level shows all of the player's stats. When something new unlocks,
-such as the transmutationist, a popup tells the player, and Go takes them there. The
-blacksmith comes later.
+such as the transmutationist, a popup tells the player, and Go takes them there.
+At player level 10 the mine unlocks: miner cats dig eight ores, from copper to
+mithril, each with five depths, even while the game is closed. Ore pays for
+mine upgrades (more miners, digging speed, the next depth) and hero upgrades
+(attack speed, critical hits and regeneration). The blacksmith comes later, and
+will make bars from ore and orbs.
 
 ## Running it
 

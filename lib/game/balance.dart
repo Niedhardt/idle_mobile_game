@@ -1,5 +1,6 @@
 import 'model/game_material.dart';
 import 'model/monster.dart';
+import 'model/ore.dart';
 import 'model/upgrade.dart';
 
 /// Every number that decides how hard the game is, in one place.
@@ -243,6 +244,93 @@ abstract final class Balance {
   static const double heroUpgradeCostGrowth = 1.2;
   static const int heroLevelsPerOrb = 10;
 
+  // The mine.
+
+  /// The player level that unlocks the mine.
+  static const int mineLevel = 10;
+
+  /// Miners the player starts with.
+  static const int startingMiners = 1;
+
+  /// Each ore has this many depths.
+  static const int depthsPerOre = 5;
+
+  /// Seconds one miner takes for one haul at the first depth of each ore.
+  static const Map<Ore, double> oreSeconds = {
+    Ore.copper: 30,
+    Ore.tin: 60,
+    Ore.iron: 135,
+    Ore.silver: 180,
+    Ore.cobalt: 270,
+    Ore.platinum: 360,
+    Ore.titanium: 540,
+    Ore.mithril: 720,
+  };
+
+  /// For each depth of an ore, from the top: how many times longer than
+  /// [oreSeconds] a haul takes, and how much ore it gives. Deeper is slower
+  /// but gives more ore per second.
+  static const List<double> depthSeconds = [1, 1.5, 2, 2.5, 3];
+  static const List<int> depthHauls = [1, 2, 3, 4, 5];
+
+  /// How much faster each level of digging speed makes the miners, as a
+  /// share of the starting speed.
+  static const double diggingSpeedStep = 0.05;
+
+  /// The price of each level of more miners, moving along the ores.
+  static const List<Price> minerCosts = [
+    [Cost.ore(Ore.copper, 60)],
+    [Cost.ore(Ore.copper, 400)],
+    [Cost.ore(Ore.tin, 1000)],
+    [Cost.ore(Ore.iron, 1250)],
+    [Cost.ore(Ore.silver, 1500)],
+    [Cost.ore(Ore.cobalt, 1750)],
+    [Cost.ore(Ore.platinum, 2000)],
+    [Cost.ore(Ore.titanium, 2250)],
+    [Cost.ore(Ore.mithril, 2500)],
+    [Cost.ore(Ore.mithril, 5000)],
+  ];
+
+  /// Each level of digging speed and the next depth costs ore. The first
+  /// level costs [MiningCost.first], each level [MiningCost.growth] times
+  /// more, and every [MiningCost.levelsPerOre] levels the price moves to the
+  /// next ore and starts over. The next depth is paid with the ore of the
+  /// deepest depth so far.
+  static const Map<MiningUpgrade, MiningCost> miningCosts = {
+    MiningUpgrade.diggingSpeed: MiningCost(
+      first: 100,
+      growth: 1.6,
+      levelsPerOre: 5,
+    ),
+    MiningUpgrade.nextDepth: MiningCost(
+      first: 150,
+      growth: 1.8,
+      levelsPerOre: depthsPerOre,
+    ),
+  };
+
+  // Hero upgrades in the mine, paid with ore.
+
+  /// What one level adds: a share of the attack speed, a chance of a
+  /// critical hit, and a share of the health regained every second.
+  static const Map<MineHeroUpgrade, double> mineHeroSteps = {
+    MineHeroUpgrade.attackSpeed: 0.02,
+    MineHeroUpgrade.criticalHits: 0.01,
+    MineHeroUpgrade.regeneration: 0.001,
+  };
+
+  /// How many times the normal damage a critical hit does.
+  static const double criticalDamage = 2;
+
+  /// The ore the first level costs. It grows like the hero upgrades paid with
+  /// orbs, moving to the next ore every [heroLevelsPerOrb] levels.
+  static const Map<MineHeroUpgrade, int> mineHeroCosts = {
+    MineHeroUpgrade.attackSpeed: 50,
+    MineHeroUpgrade.criticalHits: 60,
+    MineHeroUpgrade.regeneration: 40,
+  };
+  static const double mineHeroCostGrowth = 1.25;
+
   // Gold.
 
   /// The chance that an enemy drops gold.
@@ -337,6 +425,18 @@ class OrbStats {
   /// materials.
   final int materials;
   final double seconds;
+}
+
+class MiningCost {
+  const MiningCost({
+    required this.first,
+    required this.growth,
+    required this.levelsPerOre,
+  });
+
+  final int first;
+  final double growth;
+  final int levelsPerOre;
 }
 
 class UpgradeStats {

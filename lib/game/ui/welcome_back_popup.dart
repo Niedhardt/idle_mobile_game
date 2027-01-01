@@ -4,6 +4,7 @@ import '../components/pixel_art.dart';
 import '../format.dart';
 import '../idle_game.dart';
 import '../model/game_material.dart';
+import '../model/ore.dart';
 import 'popup.dart';
 import 'resources_popup.dart';
 
@@ -109,6 +110,14 @@ class WelcomeBackPopup extends StatelessWidget {
               orbIcon(material),
               orbName(material),
               '+${formatAmount(report.orbs[material]!)}',
+            ),
+        for (final ore in Ore.values)
+          if (report.ores[ore]! > 0)
+            row(
+              'ore-${ore.name}',
+              oreIcon(ore),
+              oreName(ore),
+              '+${formatAmount(report.ores[ore]!)}',
             ),
       ],
     );

@@ -1,8 +1,10 @@
 import '../balance.dart';
 
 /// Something new that opens at a player level, such as the transmutationist.
+/// In the order they open.
 enum Unlock {
-  transmutationist(Balance.transmutationistLevel);
+  transmutationist(Balance.transmutationistLevel),
+  mine(Balance.mineLevel);
 
   const Unlock(this.playerLevel);
 

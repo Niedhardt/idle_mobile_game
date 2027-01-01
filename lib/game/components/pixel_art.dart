@@ -382,6 +382,71 @@ const wingOrbArt = PixelArt([
   '..oooooo..',
 ]);
 
+/// A pickaxe: the mine, and its digging tab.
+const pickaxeIconArt = PixelArt([
+  '..oooooo..',
+  '.oo.oo.oo.',
+  'oo..oo..oo',
+  'o...oo...o',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+]);
+
+/// A minecart full of ore: the mine's upgrades.
+const cartIconArt = PixelArt([
+  '..........',
+  '...oooo...',
+  '..oooooo..',
+  'oooooooooo',
+  'o........o',
+  'o........o',
+  '.oooooooo.',
+  '..o....o..',
+  '.ooo..ooo.',
+  '..o....o..',
+]);
+
+/// A lump of ore in rock. o outline, s stone, t dark stone, b ore, l shine.
+/// Drawn with an ore's palette.
+const oreArt = PixelArt([
+  '...ooooo..',
+  '..osssblo.',
+  '.osbbsssto',
+  'osblbsssso',
+  'osbbssbbso',
+  'ossssbblso',
+  '.ottssssto',
+  '..oooooo..',
+]);
+
+/// A miner's helmet with a lamp, worn by the miner cats. o outline, y helmet,
+/// w lamp.
+const minerHelmetArt = PixelArt([
+  '.....oooooooo.....',
+  '...ooyyyyyyyyoo...',
+  '..oyyyyowwoyyyyo..',
+  '..oyyyyowwoyyyyo..',
+  '.oyyyyyyooyyyyyyo.',
+  'oooooooooooooooooo',
+]);
+
+/// A pickaxe held by a miner. i metal, h handle.
+const pickaxeArt = PixelArt([
+  '..iiiii..',
+  '.iiiiiii.',
+  'ii..h..ii',
+  'i...h...i',
+  '....h....',
+  '....h....',
+  '....h....',
+  '....h....',
+  '....h....',
+]);
+
 /// o outline, b bar, l highlight. Drawn with a slime colour's palette.
 const barArt = PixelArt([
   '..oooooo..',

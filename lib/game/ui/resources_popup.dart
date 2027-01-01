@@ -6,11 +6,18 @@ import '../format.dart';
 import '../idle_game.dart';
 import '../model/game_material.dart';
 import '../model/monster.dart';
+import '../model/ore.dart';
 import 'popup.dart';
 
-/// The materials the player has, and in the transmutationist also the orbs.
+/// The materials the player has, in the transmutationist also the orbs, and
+/// in the mine the ore.
 class ResourcesPopup extends StatefulWidget {
-  const ResourcesPopup({super.key, required this.game, this.withOrbs = false});
+  const ResourcesPopup({
+    super.key,
+    required this.game,
+    this.withOrbs = false,
+    this.withOres = false,
+  });
 
   /// Opened from the battle: materials only.
   static const String id = 'resources';
@@ -18,8 +25,12 @@ class ResourcesPopup extends StatefulWidget {
   /// Opened from the transmutationist: materials and orbs.
   static const String transmutationistId = 'transmutationist-resources';
 
+  /// Opened from the mine: materials and ore.
+  static const String mineId = 'mine-resources';
+
   final IdleGame game;
   final bool withOrbs;
+  final bool withOres;
 
   @override
   State<ResourcesPopup> createState() => _ResourcesPopupState();
@@ -32,6 +43,8 @@ class _ResourcesPopupState extends State<ResourcesPopup>
     final progress = widget.game.progress;
     final id = widget.withOrbs
         ? ResourcesPopup.transmutationistId
+        : widget.withOres
+        ? ResourcesPopup.mineId
         : ResourcesPopup.id;
     return Popup(
       id: id,
@@ -52,6 +65,14 @@ class _ResourcesPopupState extends State<ResourcesPopup>
               orbIcon(material),
               orbName(material),
               progress.transmuter.orbs[material]!,
+            ),
+        if (widget.withOres)
+          for (final ore in Ore.values)
+            _row(
+              'ore-${ore.name}',
+              oreIcon(ore),
+              oreName(ore),
+              progress.mine.ores[ore]!,
             ),
       ],
     );
@@ -116,3 +137,43 @@ Widget orbIcon(GameMaterial material, {double pixel = 3}) => PixelArtIcon(
   MonsterComponent.paletteFor(material.color),
   pixel: pixel,
 );
+
+const Map<Ore, String> oreNames = {
+  Ore.copper: 'Copper',
+  Ore.tin: 'Tin',
+  Ore.iron: 'Iron',
+  Ore.silver: 'Silver',
+  Ore.cobalt: 'Cobalt',
+  Ore.platinum: 'Platinum',
+  Ore.titanium: 'Titanium',
+  Ore.mithril: 'Mithril',
+};
+
+/// Such as "Copper ore".
+String oreName(Ore ore) => '${oreNames[ore]} ore';
+
+/// The colours of [ore], for [oreArt]: the ore itself and its shine, in
+/// grey rock.
+Map<String, Color> orePalette(Ore ore) {
+  final (body, shine) = switch (ore) {
+    Ore.copper => (0xFFD9824A, 0xFFF4B987),
+    Ore.tin => (0xFFAEB7C0, 0xFFE6ECF0),
+    Ore.iron => (0xFFA0624A, 0xFFD39A80),
+    Ore.silver => (0xFFD5DBE5, 0xFFFFFFFF),
+    Ore.cobalt => (0xFF3F66C8, 0xFF93B2F4),
+    Ore.platinum => (0xFFE1D8BE, 0xFFFFFAEA),
+    Ore.titanium => (0xFF8C86B4, 0xFFC9C4EA),
+    Ore.mithril => (0xFF4FD0C0, 0xFFC8FFF6),
+  };
+  return {
+    'o': ink,
+    's': const Color(0xFF9A8E84),
+    't': const Color(0xFF7A6E66),
+    'b': Color(body),
+    'l': Color(shine),
+  };
+}
+
+/// The picture of [ore].
+Widget oreIcon(Ore ore, {double pixel = 3}) =>
+    PixelArtIcon(oreArt, orePalette(ore), pixel: pixel);

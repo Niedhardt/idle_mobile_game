@@ -3,6 +3,7 @@ import 'dart:math';
 import '../balance.dart';
 import 'battle.dart';
 import 'game_material.dart';
+import 'ore.dart';
 import 'progress.dart';
 
 /// What the game earned while it was closed.
@@ -13,6 +14,7 @@ class OfflineReport {
     required this.gold,
     required this.materials,
     required this.orbs,
+    required this.ores,
     required this.experience,
     required this.stageBefore,
     required this.stageAfter,
@@ -31,6 +33,7 @@ class OfflineReport {
   /// Materials earned in the battle. The circles may have used some.
   final Map<GameMaterial, int> materials;
   final Map<GameMaterial, int> orbs;
+  final Map<Ore, int> ores;
   final int experience;
   final int stageBefore;
   final int stageAfter;
@@ -39,7 +42,7 @@ class OfflineReport {
 }
 
 /// Plays the time away at [Balance.offlineSpeed]: the battle with no finger,
-/// and the circles. Adds what was earned to [progress] and starts a new run
+/// the circles and the mine. Adds what was earned to [progress] and starts a new run
 /// in [battle]. With Auto on, the hero moves up and ends on the highest stage
 /// that was cleared. With Auto off, it stays on the chosen stage, unless it
 /// was defeated there. Returns null when the time away is too short to count.
@@ -58,6 +61,7 @@ OfflineReport? playOffline({
   final gold = progress.gold;
   final materials = Map.of(progress.materials);
   final orbs = Map.of(progress.transmuter.orbs);
+  final ores = Map.of(progress.mine.ores);
   final experience = progress.experience;
   final levelBefore = progress.playerLevel.level;
   final stageBefore = battle.level;
@@ -111,6 +115,10 @@ OfflineReport? playOffline({
   };
   // The circles use the materials that were there and those earned.
   progress.transmuter.update(seconds);
+  // The miners dig only if the mine was open when the player left.
+  if (levelBefore >= Balance.mineLevel) {
+    progress.mine.update(seconds);
+  }
 
   if (!autoBefore && !defeated) {
     // The player chose this stage, for example to farm its material.
@@ -133,6 +141,7 @@ OfflineReport? playOffline({
       for (final m in GameMaterial.values)
         m: progress.transmuter.orbs[m]! - orbs[m]!,
     },
+    ores: {for (final o in Ore.values) o: progress.mine.ores[o]! - ores[o]!},
     experience: progress.experience - experience,
     stageBefore: stageBefore,
     stageAfter: battle.level,

@@ -95,7 +95,15 @@ void main() {
     expect(Unlock.between(1, Balance.transmutationistLevel), [
       Unlock.transmutationist,
     ]);
-    expect(Unlock.between(Balance.transmutationistLevel, 20), isEmpty);
+    expect(
+      Unlock.between(Balance.transmutationistLevel, Balance.mineLevel - 1),
+      isEmpty,
+    );
+    expect(Unlock.between(1, Balance.mineLevel), [
+      Unlock.transmutationist,
+      Unlock.mine,
+    ]);
+    expect(Unlock.between(Balance.mineLevel, 100), isEmpty);
   });
 
   testWidgets('the transmutationist transmutes the bar the player picks', (

@@ -38,8 +38,8 @@ class _StatsPopupState extends State<StatsPopup> with Refreshing<StatsPopup> {
 /// One stat: its name, its value as shown, and a key for tests.
 typedef Stat = ({String key, String name, String value});
 
-/// The stats in groups, each with a title. The transmutationist group shows
-/// once the transmutationist is unlocked.
+/// The stats in groups, each with a title. The transmutationist and mine
+/// groups show once they are unlocked.
 List<(String, List<Stat>)> statsOf(IdleGame game) {
   final progress = game.progress;
   final battle = game.battle;
@@ -78,7 +78,22 @@ List<(String, List<Stat>)> statsOf(IdleGame game) {
           'Damage per second',
           formatStat(battle.damage * attacksPerSecond),
         ),
+        stat(
+          'critical-chance',
+          'Critical hit chance',
+          formatPercent(battle.critChance),
+        ),
+        stat(
+          'critical-damage',
+          'Critical hit damage',
+          formatMultiplier(Balance.criticalDamage),
+        ),
         stat('health', 'Health', formatStat(battle.maxHealth)),
+        stat(
+          'regeneration',
+          'Regeneration',
+          '${formatStat(battle.regeneration * battle.maxHealth)}/s',
+        ),
         stat('targets', 'Targets', '${battle.targets}'),
         stat('enemies', 'Enemies per wave', '${battle.enemyCount}'),
       ],
@@ -126,6 +141,19 @@ List<(String, List<Stat>)> statsOf(IdleGame game) {
           ),
           stat('circles', 'Circles', '${progress.circleCount}'),
           stat('orbs', 'Orbs unlocked', '${progress.unlockedOrbs}'),
+        ],
+      ),
+    if (level.level >= Balance.mineLevel)
+      (
+        'Mine',
+        [
+          stat('miners', 'Miners', '${progress.minerCount}'),
+          stat(
+            'digging-speed',
+            'Digging speed',
+            formatMultiplier(progress.mine.speed),
+          ),
+          stat('depths', 'Depths unlocked', '${progress.unlockedDepths}'),
         ],
       ),
     (

@@ -3,7 +3,9 @@ import 'dart:math';
 import '../balance.dart';
 import 'battle.dart';
 import 'game_material.dart';
+import 'mine.dart';
 import 'monster.dart';
+import 'ore.dart';
 import 'player_level.dart';
 import 'transmuter.dart';
 import 'upgrade.dart';
@@ -84,6 +86,25 @@ class Progress {
       final level = hero is Map ? read(hero[name]) : 0;
       progress._heroLevels[upgrade] = min(level, heroMaxLevel);
     }
+    final mining = json['mining'];
+    for (final upgrade in MiningUpgrade.values) {
+      final level = mining is Map ? read(mining[upgrade.name]) : 0;
+      progress._miningLevels[upgrade] = min(level, miningMaxLevel(upgrade));
+    }
+    final mineHero = json['mineHero'];
+    for (final upgrade in MineHeroUpgrade.values) {
+      final level = mineHero is Map ? read(mineHero[upgrade.name]) : 0;
+      progress._mineHeroLevels[upgrade] = min(level, mineHeroMaxLevel);
+    }
+    final mine = json['mine'];
+    if (mine is Map<String, dynamic>) {
+      progress.mine = Mine.fromJson(
+        mine,
+        miners: progress.minerCount,
+        unlockedDepths: progress.unlockedDepths,
+      );
+    }
+    progress._applyMine();
     // Called the smelter before version 8.
     final transmuter = json['transmuter'] ?? json['smelter'];
     if (transmuter is Map<String, dynamic>) {
@@ -108,6 +129,9 @@ class Progress {
   /// The transmutationist's circles and the orbs they made.
   late Transmuter transmuter = Transmuter(materials: materials);
 
+  /// The miners and the ore they dug.
+  late Mine mine = Mine();
+
   /// All experience ever gained. It never goes down.
   int experience = 0;
   int kills = 0;
@@ -115,6 +139,8 @@ class Progress {
   final Map<Upgrade, int> _levels = {};
   final Map<TransmuteUpgrade, int> _transmuteLevels = {};
   final Map<HeroUpgrade, int> _heroLevels = {};
+  final Map<MiningUpgrade, int> _miningLevels = {};
+  final Map<MineHeroUpgrade, int> _mineHeroLevels = {};
 
   /// Hero upgrades stop when the price has gone through every colour of bar.
   static final int heroMaxLevel =
@@ -132,6 +158,11 @@ class Progress {
     },
     'hero': {for (final u in HeroUpgrade.values) u.name: heroLevelOf(u)},
     'transmuter': transmuter.toJson(),
+    'mining': {for (final u in MiningUpgrade.values) u.name: miningLevelOf(u)},
+    'mineHero': {
+      for (final u in MineHeroUpgrade.values) u.name: mineHeroLevelOf(u),
+    },
+    'mine': mine.toJson(),
   };
 
   PlayerLevel get playerLevel => PlayerLevel.of(experience);
@@ -145,7 +176,12 @@ class Progress {
     battle
       ..damage = valueOf(Upgrade.damage) * heroValueOf(HeroUpgrade.damage)
       ..fingerShare = heroValueOf(HeroUpgrade.fingerDamage)
-      ..attackInterval = 1 / valueOf(Upgrade.attackSpeed)
+      ..attackInterval =
+          1 /
+          (valueOf(Upgrade.attackSpeed) *
+              mineHeroValueOf(MineHeroUpgrade.attackSpeed))
+      ..critChance = mineHeroValueOf(MineHeroUpgrade.criticalHits)
+      ..regeneration = mineHeroValueOf(MineHeroUpgrade.regeneration)
       ..targets = valueOf(Upgrade.targets).round()
       ..enemyCount = enemyCount;
     final maxHealth = valueOf(Upgrade.health) * heroValueOf(HeroUpgrade.health);
@@ -331,14 +367,113 @@ class Progress {
     return true;
   }
 
-  // Paying with materials or orbs.
+  // The mine's upgrades.
+
+  int miningLevelOf(MiningUpgrade upgrade) => _miningLevels[upgrade] ?? 0;
+
+  /// The highest level of [upgrade].
+  static int miningMaxLevel(MiningUpgrade upgrade) => switch (upgrade) {
+    MiningUpgrade.miners => Balance.minerCosts.length,
+    MiningUpgrade.diggingSpeed =>
+      Balance.miningCosts[upgrade]!.levelsPerOre * Ore.values.length,
+    MiningUpgrade.nextDepth => Mine.depthCount - 1,
+  };
+
+  /// The price of the next level, or null when there is none.
+  Price? miningCostOf(MiningUpgrade upgrade) {
+    final level = miningLevelOf(upgrade);
+    if (level >= miningMaxLevel(upgrade)) {
+      return null;
+    }
+    if (upgrade == MiningUpgrade.miners) {
+      return Balance.minerCosts[level];
+    }
+    final cost = Balance.miningCosts[upgrade]!;
+    final amount = cost.first * pow(cost.growth, level % cost.levelsPerOre);
+    return [Cost.ore(Ore.values[level ~/ cost.levelsPerOre], amount.round())];
+  }
+
+  /// Returns whether the player could afford it.
+  bool buyMining(MiningUpgrade upgrade) {
+    final cost = miningCostOf(upgrade);
+    if (cost == null || !canPay(cost)) {
+      return false;
+    }
+    _pay(cost);
+    _miningLevels[upgrade] = miningLevelOf(upgrade) + 1;
+    _applyMine();
+    return true;
+  }
+
+  int get minerCount =>
+      Balance.startingMiners + miningLevelOf(MiningUpgrade.miners);
+
+  /// How many depths can be mined, from the top.
+  int get unlockedDepths => 1 + miningLevelOf(MiningUpgrade.nextDepth);
+
+  /// How many times faster than at the start the miners dig.
+  static double diggingSpeedAt(int level) =>
+      1 + Balance.diggingSpeedStep * level;
+
+  void _applyMine() {
+    mine
+      ..unlockedDepths = unlockedDepths
+      ..minerCount = minerCount
+      ..speed = diggingSpeedAt(miningLevelOf(MiningUpgrade.diggingSpeed));
+  }
+
+  // The hero's upgrades in the mine.
+
+  int mineHeroLevelOf(MineHeroUpgrade upgrade) => _mineHeroLevels[upgrade] ?? 0;
+
+  /// They stop when the price has gone through every ore.
+  static final int mineHeroMaxLevel =
+      Balance.heroLevelsPerOrb * Ore.values.length;
+
+  /// What [upgrade] gives at [level]: a multiplier for attack speed, the
+  /// chance of a critical hit, or the share of health regained a second.
+  static double mineHeroValueAt(MineHeroUpgrade upgrade, int level) {
+    final added = Balance.mineHeroSteps[upgrade]! * level;
+    return switch (upgrade) {
+      MineHeroUpgrade.attackSpeed => 1 + added,
+      _ => added,
+    };
+  }
+
+  double mineHeroValueOf(MineHeroUpgrade upgrade) =>
+      mineHeroValueAt(upgrade, mineHeroLevelOf(upgrade));
+
+  /// The price of the next level, or null when there is none.
+  Price? mineHeroCostOf(MineHeroUpgrade upgrade) {
+    final level = mineHeroLevelOf(upgrade);
+    if (level >= mineHeroMaxLevel) {
+      return null;
+    }
+    final ore = Ore.values[level ~/ Balance.heroLevelsPerOrb];
+    final amount =
+        Balance.mineHeroCosts[upgrade]! *
+        pow(Balance.mineHeroCostGrowth, level % Balance.heroLevelsPerOrb);
+    return [Cost.ore(ore, amount.round())];
+  }
+
+  /// Returns whether the player could afford it.
+  bool buyMineHero(MineHeroUpgrade upgrade) {
+    final cost = mineHeroCostOf(upgrade);
+    if (cost == null || !canPay(cost)) {
+      return false;
+    }
+    _pay(cost);
+    _mineHeroLevels[upgrade] = mineHeroLevelOf(upgrade) + 1;
+    return true;
+  }
+
+  // Paying with materials, orbs or ore.
 
   /// How much the player has of what [cost] asks for.
-  int amountOf(Cost cost) => _store(cost)[cost.material]!;
-
-  Map<GameMaterial, int> _store(Cost cost) => switch (cost.resource) {
-    Resource.material => materials,
-    Resource.orb => transmuter.orbs,
+  int amountOf(Cost cost) => switch (cost.resource) {
+    Resource.material => materials[cost.material]!,
+    Resource.orb => transmuter.orbs[cost.material]!,
+    Resource.ore => mine.ores[cost.ore]!,
   };
 
   bool canPay(Price price) =>
@@ -346,8 +481,15 @@ class Progress {
 
   void _pay(Price price) {
     for (final cost in price) {
-      final store = _store(cost);
-      store[cost.material] = store[cost.material]! - cost.amount;
+      switch (cost.resource) {
+        case Resource.material:
+          materials[cost.material] = materials[cost.material]! - cost.amount;
+        case Resource.orb:
+          transmuter.orbs[cost.material] =
+              transmuter.orbs[cost.material]! - cost.amount;
+        case Resource.ore:
+          mine.ores[cost.ore!] = mine.ores[cost.ore]! - cost.amount;
+      }
     }
   }
 }

@@ -30,7 +30,8 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
     own 13 stages. What they drop are materials, in `model/game_material.dart`.
     Each kind of monster drops its own material, such as gel from slimes.
     A new kind needs its monsters, materials, stats in `balance.dart`, art in
-    `pixel_art.dart` and drawing in `components/monster_component.dart`.
+    `pixel_art.dart` and drawing in `components/monster_component.dart`,
+    and four new ores with their names, colours and digging times.
   - `components/`: how things are drawn. Pixel art is text in `pixel_art.dart`.
   - `model/transmuter.dart` and `ui/transmutationist_view.dart`: the
     transmutationist, which turns each material into orbs of that material.
@@ -38,8 +39,12 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
     so a new kind of monster adds its materials at the end.
     It was the blacksmith, with smelting, furnaces and bars, before save
     versions 8 and 9; old saves still load. Prices are a `Price`: one or more
-    `Cost`s paid together. The blacksmith button is locked until it is
-    designed.
+    `Cost`s paid together.
+  - `model/mine.dart` and `ui/mine_view.dart`: the mine, where miners
+    dig ore at depths. Ores are in `model/ore.dart`, one for each material
+    and in the same order, so a new kind of monster adds four ores too. Its
+    button is where the blacksmith's was. The blacksmith will open from inside
+    the mine. Upgrade rows shared by the sub-games are in `ui/upgrade_row.dart`.
   - `ui/`: popups, built as Flutter widgets and shown as Flame overlays. They
     are registered in `IdleGame.widgetFor`. Menus with many options go here,
     not on the main screen.

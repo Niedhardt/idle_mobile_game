@@ -26,7 +26,9 @@ class Battle {
     this.attackInterval = Balance.characterAttackInterval,
     this.targets = Balance.characterTargets,
     this.enemyCount = Balance.enemyCount,
-  }) : health = maxHealth;
+    Random? random,
+  }) : health = maxHealth,
+       _random = random ?? Random();
 
   /// Long updates are split up so that attacks still happen in order.
   static const double _maxStep = 0.05;
@@ -36,6 +38,16 @@ class Battle {
   double attackInterval;
   int targets;
   int enemyCount;
+
+  /// The chance that one of the character's attacks is a critical hit, which
+  /// does [Balance.criticalDamage] times the damage.
+  double critChance = 0;
+
+  /// The share of the maximum health regained every second, except while
+  /// defeated.
+  double regeneration = 0;
+
+  final Random _random;
 
   double health;
   int level = 1;
@@ -131,6 +143,9 @@ class Battle {
 
   void _step(double dt) {
     _fingerTimer = max(0, _fingerTimer - dt);
+    if (phase != BattlePhase.defeated) {
+      health = min(maxHealth, health + regeneration * maxHealth * dt);
+    }
     if (phase == BattlePhase.fighting) {
       _fight(dt);
       return;
@@ -231,9 +246,10 @@ class Battle {
 
   void _strike() {
     onCharacterAttack?.call();
+    final critical = critChance > 0 && _random.nextDouble() < critChance;
     final struck = enemies.where((enemy) => enemy.isAlive).take(targets);
     for (final enemy in struck.toList()) {
-      _hit(enemy, damage);
+      _hit(enemy, critical ? damage * Balance.criticalDamage : damage);
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../components/pixel_art.dart';
 import '../idle_game.dart';
 import '../model/unlock.dart';
+import 'mine_view.dart';
 import 'transmutationist_view.dart';
 import 'popup.dart';
 
@@ -72,5 +73,13 @@ const Map<Unlock, UnlockInfo> unlockInfo = {
         'the transmutationist and the hero.',
     art: flaskIconArt,
     overlay: TransmutationistView.id,
+  ),
+  Unlock.mine: (
+    name: 'Mine',
+    description:
+        'Send miners to dig ore, even while you are away, and spend the ore '
+        'on upgrades for the mine and the hero.',
+    art: pickaxeIconArt,
+    overlay: MineView.id,
   ),
 };

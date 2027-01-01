@@ -218,7 +218,7 @@ void main() {
     expect(formatMultiplier(1.12), 'x1.12');
   });
 
-  testWidgets('the transmutationist button unlocks at its player level', (
+  testWidgets('the transmutationist and mine buttons unlock at their levels', (
     tester,
   ) async {
     final game = IdleGame();
@@ -228,17 +228,19 @@ void main() {
         .whereType<GameButton>()
         .singleWhere((b) => b.art == art);
     final transmutationist = button(flaskIconArt);
-    final blacksmith = button(blacksmithIconArt);
+    final mine = button(pickaxeIconArt);
     expect(transmutationist.lockText, 'Lv ${Balance.transmutationistLevel}');
+    expect(mine.lockText, 'Lv ${Balance.mineLevel}');
 
-    var needed = 0;
-    for (var level = 1; level < Balance.transmutationistLevel; level++) {
-      needed += PlayerLevel.neededFor(level);
-    }
-    game.progress.experience = needed;
+    int neededFor(int playerLevel) => [
+      for (var level = 1; level < playerLevel; level++)
+        PlayerLevel.neededFor(level),
+    ].fold(0, (sum, n) => sum + n);
+    game.progress.experience = neededFor(Balance.transmutationistLevel);
     expect(transmutationist.lockText, isNull);
-    // The blacksmith comes later.
-    expect(blacksmith.lockText, isNotNull);
+    expect(mine.lockText, isNotNull);
+    game.progress.experience = neededFor(Balance.mineLevel);
+    expect(mine.lockText, isNull);
   });
 
   testWidgets('the speed button makes the battle run faster', (tester) async {
