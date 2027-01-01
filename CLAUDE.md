@@ -7,7 +7,7 @@ Miner.
 - **Platforms:** Android, iOS and web. Web is mainly for testing.
 - **Goal:** a released game
 
-- **Never push to `main` or `master`. Always work in a branch.**
+- Work directly in `main` for now, as the shared rules say.
 - The shared rules, `PLANNING.md`, `TODO.md` and `QUESTIONS.md` live in
   `../idle_mobile_dev`. Do not create copies of them here.
 
