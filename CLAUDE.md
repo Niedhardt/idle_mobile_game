@@ -23,8 +23,14 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
 | Tests | `flutter test` |
 | Format | `dart format lib test` |
 
-- `lib/main.dart` only starts the app. Game code goes in `lib/game/`, with
-  `IdleGame` in `idle_game.dart` as the root.
+- `lib/main.dart` only starts the app. Game code goes in `lib/game/`:
+  - `balance.dart`: every number that affects difficulty or pacing.
+  - `model/`: the rules, in plain Dart without Flame, so they can be tested alone.
+  - `components/`: how things are drawn. Pixel art is text in `pixel_art.dart`.
+  - `idle_game.dart`: connects the two. The view is always 360 x 640.
+  - `save_store.dart`: saves to the device with `shared_preferences`, every
+    2 seconds and when the app is put away. The save format is in
+    `model/game_save.dart`. Change its version when the format changes.
 - Run the formatter, analysis and tests before committing.
 - The app ID uses the placeholder `com.example`. It must be replaced before the
   first app store upload.
