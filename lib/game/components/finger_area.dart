@@ -3,11 +3,12 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 
-import '../balance.dart';
-
 /// The part of the screen where holding a finger damages enemies.
 class FingerArea extends PositionComponent with TapCallbacks, DragCallbacks {
-  FingerArea({super.position, super.size});
+  FingerArea({required this.radius, super.position, super.size});
+
+  /// How far the finger reaches. Upgrades make it larger.
+  final double Function() radius;
 
   static final Paint _fill = Paint()..color = const Color(0x33FFFFFF);
   static final Paint _ring = Paint()
@@ -69,7 +70,7 @@ class FingerArea extends PositionComponent with TapCallbacks, DragCallbacks {
     if (p == null) {
       return;
     }
-    canvas.drawCircle(p.toOffset(), Balance.fingerRadius, _fill);
-    canvas.drawCircle(p.toOffset(), Balance.fingerRadius, _ring);
+    canvas.drawCircle(p.toOffset(), radius(), _fill);
+    canvas.drawCircle(p.toOffset(), radius(), _ring);
   }
 }

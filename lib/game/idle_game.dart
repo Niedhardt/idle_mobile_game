@@ -120,6 +120,7 @@ class IdleGame extends FlameGame {
 
     _character = CharacterComponent(battle, position: Vector2(_width / 2, 530));
     _finger = FingerArea(
+      radius: () => progress.heroValueOf(HeroUpgrade.fingerSize),
       position: Vector2(0, _topBar),
       size: Vector2(_width, _bottomBar - _topBar),
     )..priority = 5;
@@ -327,6 +328,15 @@ class IdleGame extends FlameGame {
     return true;
   }
 
+  /// Returns whether the player could afford it.
+  bool buyHero(HeroUpgrade upgrade) {
+    if (!progress.buyHero(upgrade)) {
+      return false;
+    }
+    _applyProgress();
+    return true;
+  }
+
   /// Gives the battle the character's upgraded stats. A new number of enemies
   /// starts with the next wave.
   void _applyProgress() {
@@ -334,11 +344,16 @@ class IdleGame extends FlameGame {
     // follows the suggestion.
     progress.enemyCount = progress.suggestedEnemyCount;
     battle
-      ..damage = progress.valueOf(Upgrade.damage)
+      ..damage =
+          progress.valueOf(Upgrade.damage) *
+          progress.heroValueOf(HeroUpgrade.damage)
+      ..fingerShare = progress.heroValueOf(HeroUpgrade.fingerDamage)
       ..attackInterval = 1 / progress.valueOf(Upgrade.attackSpeed)
       ..targets = progress.valueOf(Upgrade.targets).round()
       ..enemyCount = progress.enemyCount;
-    final maxHealth = progress.valueOf(Upgrade.health);
+    final maxHealth =
+        progress.valueOf(Upgrade.health) *
+        progress.heroValueOf(HeroUpgrade.health);
     if (battle.phase != BattlePhase.defeated) {
       battle.health = min(
         maxHealth,
@@ -357,7 +372,7 @@ class IdleGame extends FlameGame {
       for (final MapEntry(key: enemy, value: slime) in _slimes.entries)
         if (slime.isMounted &&
             (slime.position - Vector2(0, slime.height / 2) - point).length <=
-                Balance.fingerRadius)
+                progress.heroValueOf(HeroUpgrade.fingerSize))
           enemy,
     ];
   }

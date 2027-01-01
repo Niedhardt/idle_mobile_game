@@ -65,8 +65,10 @@ class Battle {
   double _fingerTimer = 0;
   bool _hasStruck = false;
 
-  double get fingerDamage =>
-      max(1, (damage * Balance.fingerDamageShare).roundToDouble());
+  /// The finger's damage, as a share of the character's.
+  double fingerShare = Balance.fingerDamageShare;
+
+  double get fingerDamage => max(1, (damage * fingerShare).roundToDouble());
 
   bool get canGoUp => phase != BattlePhase.defeated && level < highestLevel;
   bool get canGoDown => phase != BattlePhase.defeated && level > 1;

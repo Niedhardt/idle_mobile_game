@@ -6,7 +6,9 @@ A chonky cat fights slimes automatically through 13 stages, and the player
 helps by holding a finger on them. Gold buys upgrades. Each slime colour drops
 its own gel, and every kill gives experience, which raises the player level.
 At player level 5 the blacksmith unlocks: a grey cat who smelts gel into bars,
-one after another, even while the player is in the battle. The game saves
+one after another, even while the player is in the battle. Gel and bars pay
+for blacksmith upgrades (faster smelting, new colours of bar, more furnaces)
+and hero upgrades (damage, health, gold, gel and the finger). The game saves
 itself on the device.
 
 ## Running it
