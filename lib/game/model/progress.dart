@@ -177,9 +177,6 @@ class Progress {
     final stats = Balance.slimes[color]!;
     kills++;
     _dropGel(color, stats.gel, random);
-    for (final weaker in SlimeColor.values.take(color.index)) {
-      _dropGel(weaker, Balance.weakerGel, random);
-    }
     experience += stats.experience;
     final dropsGold =
         kills <= Balance.guaranteedGoldKills ||
