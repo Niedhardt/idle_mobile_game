@@ -76,14 +76,18 @@ class Battle {
   bool get canGoUp => phase != BattlePhase.defeated && level < highestLevel;
   bool get canGoDown => phase != BattlePhase.defeated && level > 1;
 
+  /// The player chose a stage, so Auto turns off and the hero stays there.
   void goUp() {
     if (canGoUp) {
+      auto = false;
       _leaveFor(level + 1);
     }
   }
 
+  /// The player chose a stage, so Auto turns off and the hero stays there.
   void goDown() {
     if (canGoDown) {
+      auto = false;
       _leaveFor(level - 1);
     }
   }

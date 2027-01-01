@@ -129,8 +129,13 @@ class Smelter {
     _fill();
   }
 
-  /// Tapping the furnace. Speeds up every bar a little.
-  void help() => update(Balance.smeltTapSeconds);
+  /// Tapping the furnace. Takes a small share of a bar's time off every bar.
+  void help() {
+    final color = _selected;
+    if (color != null) {
+      update(Balance.smeltTapShare * Balance.bars[color]!.seconds / speed);
+    }
+  }
 
   void update(double dt) {
     final color = _selected;

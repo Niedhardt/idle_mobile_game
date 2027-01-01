@@ -112,11 +112,19 @@ void main() {
       for (var i = 0; i < 4; i++) {
         progress.buyHero(HeroUpgrade.gel);
       }
-      // A purple slime: 20 gold, 8 gel. +10% gold and +40% gel.
+      final slime = Balance.slimes[SlimeColor.purple]!;
+      final gel =
+          slime.gel * (1 + 4 * Balance.heroUpgradeSteps[HeroUpgrade.gel]!);
       progress.gels[SlimeColor.purple] = 0;
       final gold = progress.collectDrops(SlimeColor.purple, _AlwaysLow());
-      expect(gold, 22);
-      expect(progress.gels[SlimeColor.purple], 12, reason: '11.2 rounds up');
+      expect(
+        gold,
+        (slime.gold * (1 + Balance.heroUpgradeSteps[HeroUpgrade.gold]!))
+            .round(),
+      );
+      // Every roll succeeds, so a share of one more gel always rounds up.
+      expect(progress.gels[SlimeColor.purple], gel.ceil());
+      expect(gel, isNot(gel.roundToDouble()), reason: 'tests the rounding');
     });
 
     test('the finger values start at the balance values', () {

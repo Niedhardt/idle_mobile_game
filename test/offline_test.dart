@@ -82,10 +82,11 @@ void main() {
     final (progress, battle) = newGame();
     progress.gels[SlimeColor.green] = 1000;
     progress.smelter.select(SlimeColor.green);
-    final report = away(progress, battle, const Duration(minutes: 20))!;
-    // 10 minutes of smelting at 60 seconds a bar.
-    expect(report.bars[SlimeColor.green], 10);
-    expect(progress.smelter.bars[SlimeColor.green], 10);
+    final report = away(progress, battle, const Duration(hours: 2))!;
+    // 1 hour of smelting.
+    final bars = (3600 / Balance.bars[SlimeColor.green]!.seconds).floor();
+    expect(report.bars[SlimeColor.green], bars);
+    expect(progress.smelter.bars[SlimeColor.green], bars);
   });
 
   test('the hero ends on the highest stage it cleared, with full health', () {
