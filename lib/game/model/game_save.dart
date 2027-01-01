@@ -13,8 +13,8 @@ class GameSave {
 
   /// Returns null when [json] is not a save this version understands.
   static GameSave? fromJson(Object? json) {
-    // Older versions had one gel instead of four, no blacksmith or no time.
-    // Progress.fromJson reads them all.
+    // Older versions had gel instead of materials, no blacksmith or no
+    // time. Progress.fromJson reads them all.
     final version = json is Map<String, dynamic> ? json['version'] : null;
     if (json is! Map<String, dynamic> ||
         version is! int ||
@@ -50,7 +50,7 @@ class GameSave {
     );
   }
 
-  static const int _version = 5;
+  static const int _version = 6;
 
   final Progress progress;
   final int level;

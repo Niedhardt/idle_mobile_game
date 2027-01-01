@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../balance.dart';
 import 'battle.dart';
+import 'game_material.dart';
 import 'player_level.dart';
 import 'slime_color.dart';
 import 'smelter.dart';
@@ -18,13 +19,21 @@ class Progress {
       ..gold = read(json['gold'])
       ..experience = read(json['experience'])
       ..kills = read(json['kills']);
-    final gels = json['gels'];
-    for (final color in SlimeColor.values) {
-      progress.gels[color] = gels is Map ? read(gels[color.name]) : 0;
+    final materials = json['materials'];
+    for (final material in GameMaterial.values) {
+      progress.materials[material] = materials is Map
+          ? read(materials[material.name])
+          : 0;
     }
-    // Saves from before the four gels had one gel, which was green.
-    progress.gels[SlimeColor.green] =
-        progress.gels[SlimeColor.green]! + read(json['gel']);
+    // Saves from before version 6 had gel by colour, and the first ones a
+    // single gel, which was green.
+    final gels = json['gels'];
+    for (final material in GameMaterial.values) {
+      final gel = gels is Map ? read(gels[material.color.name]) : 0;
+      progress.materials[material] = progress.materials[material]! + gel;
+    }
+    progress.materials[GameMaterial.greenGel] =
+        progress.materials[GameMaterial.greenGel]! + read(json['gel']);
     final levels = json['upgrades'];
     for (final upgrade in Upgrade.values) {
       final level = levels is Map ? read(levels[upgrade.name]) : 0;
@@ -44,14 +53,21 @@ class Progress {
     }
     final hero = json['hero'];
     for (final upgrade in HeroUpgrade.values) {
-      final level = hero is Map ? read(hero[upgrade.name]) : 0;
+      // The materials upgrade was called gel before version 6.
+      final name =
+          upgrade == HeroUpgrade.materials &&
+              hero is Map &&
+              !hero.containsKey(upgrade.name)
+          ? 'gel'
+          : upgrade.name;
+      final level = hero is Map ? read(hero[name]) : 0;
       progress._heroLevels[upgrade] = min(level, heroMaxLevel);
     }
     final smelter = json['smelter'];
     if (smelter is Map<String, dynamic>) {
       progress.smelter = Smelter.fromJson(
         smelter,
-        gels: progress.gels,
+        materials: progress.materials,
         furnaces: progress.furnaceCount,
         unlockedBars: progress.unlockedBars,
       );
@@ -62,13 +78,13 @@ class Progress {
 
   int gold = 0;
 
-  /// Gel of each slime colour, used by the blacksmith.
-  final Map<SlimeColor, int> gels = {
-    for (final color in SlimeColor.values) color: 0,
+  /// The materials monsters dropped, used by the blacksmith.
+  final Map<GameMaterial, int> materials = {
+    for (final material in GameMaterial.values) material: 0,
   };
 
   /// The blacksmith's furnaces and the bars they made.
-  late Smelter smelter = Smelter(gels: gels);
+  late Smelter smelter = Smelter(materials: materials);
 
   /// All experience ever gained. It never goes down.
   int experience = 0;
@@ -84,7 +100,7 @@ class Progress {
 
   Map<String, dynamic> toJson() => {
     'gold': gold,
-    'gels': {for (final c in SlimeColor.values) c.name: gels[c]},
+    'materials': {for (final m in GameMaterial.values) m.name: materials[m]},
     'experience': experience,
     'kills': kills,
     'enemyCount': enemyCount,
@@ -176,7 +192,7 @@ class Progress {
   int collectDrops(SlimeColor color, Random random) {
     final stats = Balance.slimes[color]!;
     kills++;
-    _dropGel(color, stats.gel, random);
+    _dropMaterial(stats.material, stats.materials, random);
     experience += stats.experience;
     final dropsGold =
         kills <= Balance.guaranteedGoldKills ||
@@ -188,15 +204,15 @@ class Progress {
     return droppedGold;
   }
 
-  /// Adds [amount] gel of [color], with the hero's gel upgrade.
-  void _dropGel(SlimeColor color, int amount, Random random) {
-    // More gel than a whole number gives the rest as a chance of one more.
-    final gel = amount * heroValueOf(HeroUpgrade.gel);
-    var dropped = gel.floor();
-    if (gel > dropped && random.nextDouble() < gel - dropped) {
+  /// Adds [amount] of [material], with the hero's materials upgrade.
+  void _dropMaterial(GameMaterial material, int amount, Random random) {
+    // More than a whole number gives the rest as a chance of one more.
+    final exact = amount * heroValueOf(HeroUpgrade.materials);
+    var dropped = exact.floor();
+    if (exact > dropped && random.nextDouble() < exact - dropped) {
       dropped++;
     }
-    gels[color] = gels[color]! + dropped;
+    materials[material] = materials[material]! + dropped;
   }
 
   // The blacksmith's upgrades.
@@ -247,7 +263,7 @@ class Progress {
   int heroLevelOf(HeroUpgrade upgrade) => _heroLevels[upgrade] ?? 0;
 
   /// What [upgrade] gives at [level]: a multiplier for damage, health, gold
-  /// and gel, the finger's share of the damage, or the finger's reach.
+  /// and materials, the finger's share of the damage, or the finger's reach.
   static double heroValueAt(HeroUpgrade upgrade, int level) {
     final added = Balance.heroUpgradeSteps[upgrade]! * level;
     return switch (upgrade) {
@@ -284,17 +300,23 @@ class Progress {
     return true;
   }
 
-  // Paying with gel or bars.
+  // Paying with materials or bars.
 
-  int amountOf(Resource resource, SlimeColor color) => switch (resource) {
-    Resource.gel => gels[color]!,
-    Resource.bar => smelter.bars[color]!,
+  /// How much the player has of what [cost] asks for.
+  int amountOf(Cost cost) => switch (cost.resource) {
+    Resource.material => materials[cost.material]!,
+    Resource.bar => smelter.bars[cost.barColor]!,
   };
 
-  bool canPay(Cost cost) => amountOf(cost.resource, cost.color) >= cost.amount;
+  bool canPay(Cost cost) => amountOf(cost) >= cost.amount;
 
   void _pay(Cost cost) {
-    final store = cost.resource == Resource.gel ? gels : smelter.bars;
-    store[cost.color] = store[cost.color]! - cost.amount;
+    switch (cost.resource) {
+      case Resource.material:
+        materials[cost.material!] = materials[cost.material]! - cost.amount;
+      case Resource.bar:
+        smelter.bars[cost.barColor!] =
+            smelter.bars[cost.barColor]! - cost.amount;
+    }
   }
 }

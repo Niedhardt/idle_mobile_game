@@ -4,17 +4,18 @@ import '../components/pixel_art.dart';
 import '../components/slime_component.dart';
 import '../format.dart';
 import '../idle_game.dart';
+import '../model/game_material.dart';
 import '../model/slime_color.dart';
 import 'popup.dart';
 
-/// The gels the player has, and in the blacksmith also the bars.
+/// The materials the player has, and in the blacksmith also the bars.
 class ResourcesPopup extends StatefulWidget {
   const ResourcesPopup({super.key, required this.game, this.withBars = false});
 
-  /// Opened from the battle: gels only.
+  /// Opened from the battle: materials only.
   static const String id = 'resources';
 
-  /// Opened from the blacksmith: gels and bars.
+  /// Opened from the blacksmith: materials and bars.
   static const String blacksmithId = 'blacksmith-resources';
 
   final IdleGame game;
@@ -37,12 +38,12 @@ class _ResourcesPopupState extends State<ResourcesPopup>
       title: 'Resources',
       onClose: () => widget.game.overlays.remove(id),
       children: [
-        for (final color in SlimeColor.values)
+        for (final material in GameMaterial.values)
           _row(
-            'gel-${color.name}',
-            PixelArtIcon(gelArt, SlimeComponent.paletteFor(color)),
-            gelNames[color]!,
-            progress.gels[color]!,
+            'material-${material.name}',
+            materialIcon(material),
+            materialNames[material]!,
+            progress.materials[material]!,
           ),
         if (widget.withBars)
           for (final color in SlimeColor.values)
@@ -82,12 +83,19 @@ class _ResourcesPopupState extends State<ResourcesPopup>
   }
 }
 
-const Map<SlimeColor, String> gelNames = {
-  SlimeColor.green: 'Green gel',
-  SlimeColor.blue: 'Blue gel',
-  SlimeColor.red: 'Red gel',
-  SlimeColor.purple: 'Purple gel',
+const Map<GameMaterial, String> materialNames = {
+  GameMaterial.greenGel: 'Green gel',
+  GameMaterial.blueGel: 'Blue gel',
+  GameMaterial.redGel: 'Red gel',
+  GameMaterial.purpleGel: 'Purple gel',
 };
+
+/// The picture of [material], in its colour.
+Widget materialIcon(GameMaterial material, {double pixel = 3}) => PixelArtIcon(
+  gelArt,
+  SlimeComponent.paletteFor(material.color),
+  pixel: pixel,
+);
 
 const Map<SlimeColor, String> barNames = {
   SlimeColor.green: 'Green bar',

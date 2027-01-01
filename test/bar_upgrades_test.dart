@@ -2,23 +2,26 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idle_mobile_game/game/balance.dart';
+import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
 import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
 
 void main() {
-  /// A player with plenty of every gel and bar.
+  /// A player with plenty of every material and bar.
   Progress rich() {
     final progress = Progress();
+    for (final material in GameMaterial.values) {
+      progress.materials[material] = 1 << 20;
+    }
     for (final color in SlimeColor.values) {
-      progress.gels[color] = 1 << 20;
       progress.smelter.bars[color] = 1 << 20;
     }
     return progress;
   }
 
   group('blacksmith upgrades', () {
-    test('the first levels cost gel, later levels cost bars', () {
+    test('the first levels cost materials, later levels cost bars', () {
       for (final costs in Balance.blacksmithUpgrades.values) {
         final firstBar = costs.indexWhere((c) => c.resource == Resource.bar);
         if (firstBar >= 0) {
@@ -33,7 +36,7 @@ void main() {
             .blacksmithUpgrades[BlacksmithUpgrade.smeltingSpeed]!
             .first
             .resource,
-        Resource.gel,
+        Resource.material,
       );
     });
 
@@ -41,11 +44,11 @@ void main() {
       final progress = Progress();
       const upgrade = BlacksmithUpgrade.smeltingSpeed;
       final first = progress.blacksmithCostOf(upgrade)!;
-      expect(progress.buyBlacksmith(upgrade), isFalse, reason: 'no gel');
+      expect(progress.buyBlacksmith(upgrade), isFalse, reason: 'no materials');
 
-      progress.gels[first.color] = first.amount;
+      progress.materials[first.material!] = first.amount;
       expect(progress.buyBlacksmith(upgrade), isTrue);
-      expect(progress.gels[first.color], 0);
+      expect(progress.materials[first.material], 0);
       expect(progress.blacksmithLevelOf(upgrade), 1);
 
       final all = rich();
@@ -105,25 +108,26 @@ void main() {
       expect(progress.heroLevelOf(upgrade), Progress.heroMaxLevel);
     });
 
-    test('more gold and more gel add to the drops', () {
+    test('more gold and more materials add to the drops', () {
       final progress = rich()
         ..kills = 100
         ..buyHero(HeroUpgrade.gold);
       for (var i = 0; i < 4; i++) {
-        progress.buyHero(HeroUpgrade.gel);
+        progress.buyHero(HeroUpgrade.materials);
       }
       final slime = Balance.slimes[SlimeColor.purple]!;
       final gel =
-          slime.gel * (1 + 4 * Balance.heroUpgradeSteps[HeroUpgrade.gel]!);
-      progress.gels[SlimeColor.purple] = 0;
+          slime.materials *
+          (1 + 4 * Balance.heroUpgradeSteps[HeroUpgrade.materials]!);
+      progress.materials[GameMaterial.purpleGel] = 0;
       final gold = progress.collectDrops(SlimeColor.purple, _AlwaysLow());
       expect(
         gold,
         (slime.gold * (1 + Balance.heroUpgradeSteps[HeroUpgrade.gold]!))
             .round(),
       );
-      // Every roll succeeds, so a share of one more gel always rounds up.
-      expect(progress.gels[SlimeColor.purple], gel.ceil());
+      // Every roll succeeds, so a share of one more always rounds up.
+      expect(progress.materials[GameMaterial.purpleGel], gel.ceil());
       expect(gel, isNot(gel.roundToDouble()), reason: 'tests the rounding');
     });
 

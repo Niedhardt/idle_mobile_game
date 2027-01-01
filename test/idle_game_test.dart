@@ -8,11 +8,11 @@ import 'package:idle_mobile_game/game/components/game_button.dart';
 import 'package:idle_mobile_game/game/components/pixel_art.dart';
 import 'package:idle_mobile_game/game/components/slime_component.dart';
 import 'package:idle_mobile_game/game/idle_game.dart';
+import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/battle.dart';
 import 'package:idle_mobile_game/game/model/game_save.dart';
 import 'package:idle_mobile_game/game/model/player_level.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
-import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
 import 'package:idle_mobile_game/game/save_store.dart';
 import 'package:idle_mobile_game/game/ui/popup.dart';
@@ -143,16 +143,18 @@ void main() {
     expect(game.overlays.isActive(UpgradesPopup.id), isFalse);
   });
 
-  testWidgets('the gels are shown in a popup from the top bar', (tester) async {
+  testWidgets('the materials are shown in a popup from the top bar', (
+    tester,
+  ) async {
     final game = IdleGame();
     await tester.pumpWidget(IdleGame.widgetFor(game));
     await tester.pump();
-    game.progress.gels[SlimeColor.blue] = 42;
+    game.progress.materials[GameMaterial.blueGel] = 42;
 
     await tapButton(tester, game, (b) => b.art == gelArt);
     expect(game.overlays.isActive(ResourcesPopup.id), isTrue);
     await tester.pump(const Duration(milliseconds: 300));
-    final blue = find.byKey(const ValueKey('gel-blue'));
+    final blue = find.byKey(const ValueKey('material-blueGel'));
     expect(tester.widget<FitText>(blue).text, '42');
 
     await tester.tap(find.byKey(const ValueKey('resources-close')));

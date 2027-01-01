@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../balance.dart';
 import 'battle.dart';
+import 'game_material.dart';
 import 'progress.dart';
 import 'slime_color.dart';
 
@@ -11,7 +12,7 @@ class OfflineReport {
     required this.away,
     required this.capped,
     required this.gold,
-    required this.gels,
+    required this.materials,
     required this.bars,
     required this.experience,
     required this.stageBefore,
@@ -28,8 +29,8 @@ class OfflineReport {
 
   final int gold;
 
-  /// Gel earned in the battle. The furnaces may have used some of it.
-  final Map<SlimeColor, int> gels;
+  /// Materials earned in the battle. The furnaces may have used some.
+  final Map<GameMaterial, int> materials;
   final Map<SlimeColor, int> bars;
   final int experience;
   final int stageBefore;
@@ -56,7 +57,7 @@ OfflineReport? playOffline({
   final seconds = counted.inMilliseconds / 1000 * Balance.offlineSpeed;
 
   final gold = progress.gold;
-  final gels = Map.of(progress.gels);
+  final materials = Map.of(progress.materials);
   final bars = Map.of(progress.smelter.bars);
   final experience = progress.experience;
   final levelBefore = progress.playerLevel.level;
@@ -90,7 +91,7 @@ OfflineReport? playOffline({
       : 0.0;
   offline.update(played - window);
   final goldMark = progress.gold;
-  final gelMarks = Map.of(progress.gels);
+  final materialMarks = Map.of(progress.materials);
   final experienceMark = progress.experience;
   offline.update(window);
   if (window > 0) {
@@ -98,21 +99,22 @@ OfflineReport? playOffline({
     progress
       ..gold += ((progress.gold - goldMark) * scale).round()
       ..experience += ((progress.experience - experienceMark) * scale).round();
-    for (final color in SlimeColor.values) {
-      final earned = progress.gels[color]! - gelMarks[color]!;
-      progress.gels[color] = progress.gels[color]! + (earned * scale).round();
+    for (final material in GameMaterial.values) {
+      final earned = progress.materials[material]! - materialMarks[material]!;
+      progress.materials[material] =
+          progress.materials[material]! + (earned * scale).round();
     }
   }
 
-  final gelsEarned = {
-    for (final color in SlimeColor.values)
-      color: progress.gels[color]! - gels[color]!,
+  final materialsEarned = {
+    for (final material in GameMaterial.values)
+      material: progress.materials[material]! - materials[material]!,
   };
-  // The furnaces use the gel that was there and the gel that was earned.
+  // The furnaces use the materials that were there and those earned.
   progress.smelter.update(seconds);
 
   if (!autoBefore && !defeated) {
-    // The player chose this stage, for example to farm its gel.
+    // The player chose this stage, for example to farm its material.
     battle.startRunAt(
       stageBefore,
       auto: false,
@@ -127,7 +129,7 @@ OfflineReport? playOffline({
     away: counted,
     capped: away > Balance.offlineMaxAway,
     gold: progress.gold - gold,
-    gels: gelsEarned,
+    materials: materialsEarned,
     bars: {
       for (final color in SlimeColor.values)
         color: progress.smelter.bars[color]! - bars[color]!,

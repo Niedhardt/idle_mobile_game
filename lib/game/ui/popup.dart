@@ -121,7 +121,7 @@ class Popup extends StatelessWidget {
   }
 }
 
-/// Rebuilds a popup a few times a second, as gold and gel keep coming in.
+/// Rebuilds a popup a few times a second, as gold and materials keep coming in.
 mixin Refreshing<T extends StatefulWidget> on State<T> {
   Timer? _refresh;
 

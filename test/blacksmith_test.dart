@@ -4,6 +4,7 @@ import 'package:idle_mobile_game/game/balance.dart';
 import 'package:idle_mobile_game/game/components/game_button.dart';
 import 'package:idle_mobile_game/game/components/pixel_art.dart';
 import 'package:idle_mobile_game/game/idle_game.dart';
+import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/player_level.dart';
 import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/model/unlock.dart';
@@ -101,7 +102,7 @@ void main() {
     final smelter = game.progress.smelter;
     expect(textOf(tester, 'furnace-status'), 'Pick a bar to smelt');
 
-    game.progress.gels[SlimeColor.green] = green.gel;
+    game.progress.materials[GameMaterial.greenGel] = green.materials;
     await tapKey(tester, 'smelt-green');
     expect(smelter.selected, SlimeColor.green);
     expect(smelter.isSmelting(0), isTrue);
@@ -119,7 +120,7 @@ void main() {
 
   testWidgets('smelting keeps going in the battle', (tester) async {
     final game = await openBlacksmith(tester);
-    game.progress.gels[SlimeColor.green] = green.gel;
+    game.progress.materials[GameMaterial.greenGel] = green.materials;
     await tapKey(tester, 'smelt-green');
     await tapKey(tester, 'blacksmith-back');
     expect(game.overlays.isActive(BlacksmithView.id), isFalse);
@@ -173,7 +174,7 @@ void main() {
     await tapKey(tester, 'buy-blacksmith-smeltingSpeed');
     expect(progress.blacksmithLevelOf(BlacksmithUpgrade.smeltingSpeed), 0);
 
-    progress.gels[SlimeColor.green] = 1000;
+    progress.materials[GameMaterial.greenGel] = 1000;
     progress.smelter.bars[SlimeColor.green] = 100;
     await tester.pump(const Duration(milliseconds: 100));
     await tapKey(tester, 'buy-blacksmith-smeltingSpeed');
@@ -183,7 +184,7 @@ void main() {
 
     // Blue bars can now be smelted.
     await tapKey(tester, 'tab-smelting');
-    progress.gels[SlimeColor.blue] = 100;
+    progress.materials[GameMaterial.blueGel] = 100;
     await tapKey(tester, 'smelt-blue');
     expect(progress.smelter.selected, SlimeColor.blue);
   });
@@ -217,7 +218,7 @@ void main() {
     await tester.pump();
     game.overlays.add(ResourcesPopup.id);
     await tester.pump();
-    expect(find.byKey(const ValueKey('gel-green')), findsOneWidget);
+    expect(find.byKey(const ValueKey('material-greenGel')), findsOneWidget);
     expect(find.byKey(const ValueKey('bar-green')), findsNothing);
   });
 }

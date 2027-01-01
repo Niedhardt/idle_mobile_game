@@ -1,27 +1,28 @@
 import 'dart:math';
 
 import '../balance.dart';
+import 'game_material.dart';
 import 'slime_color.dart';
 
-/// The blacksmith's furnaces. They smelt gel into bars of the same colour,
-/// one bar after another, while there is gel. They keep going while the
+/// The blacksmith's furnaces. They smelt materials into bars, one bar after
+/// another, while there are materials. They keep going while the
 /// player is in the battle.
 class Smelter {
   Smelter({
-    required this.gels,
+    required this.materials,
     int furnaces = Balance.startingFurnaces,
     this.unlockedBars = 1,
   }) : _furnaces = List.filled(furnaces, null, growable: true);
 
-  /// Reads a save. [gels] is where the gel is taken from.
+  /// Reads a save. [materials] is where the materials are taken from.
   factory Smelter.fromJson(
     Map<String, dynamic> json, {
-    required Map<SlimeColor, int> gels,
+    required Map<GameMaterial, int> materials,
     int furnaces = Balance.startingFurnaces,
     int unlockedBars = 1,
   }) {
     final smelter = Smelter(
-      gels: gels,
+      materials: materials,
       furnaces: furnaces,
       unlockedBars: unlockedBars,
     );
@@ -38,7 +39,7 @@ class Smelter {
     if (saved is List && smelter._selected != null) {
       final time = Balance.bars[smelter._selected]!.seconds;
       for (final (i, elapsed) in saved.indexed) {
-        // A furnace with a number has a bar in it, and its gel is paid.
+        // A furnace with a number has a bar in it, and its materials are paid.
         if (i < smelter._furnaces.length && elapsed is num) {
           smelter._furnaces[i] = elapsed.toDouble().clamp(0, time);
         }
@@ -47,8 +48,9 @@ class Smelter {
     return smelter;
   }
 
-  /// Shared with the player's progress, so smelting uses up the same gel.
-  final Map<SlimeColor, int> gels;
+  /// Shared with the player's progress, so smelting uses up the same
+  /// materials.
+  final Map<GameMaterial, int> materials;
 
   /// Bars of each colour.
   final Map<SlimeColor, int> bars = {
@@ -109,11 +111,14 @@ class Smelter {
         : (Balance.bars[_selected]!.seconds - elapsed) / speed;
   }
 
-  /// Whether there is enough gel for another bar of [color].
-  bool canAfford(SlimeColor color) => gels[color]! >= Balance.bars[color]!.gel;
+  /// Whether there are enough materials for another bar of [color].
+  bool canAfford(SlimeColor color) {
+    final bar = Balance.bars[color]!;
+    return materials[bar.material]! >= bar.materials;
+  }
 
   /// Switches to bars of [color]. Bars that were not done are stopped, and
-  /// their gel is given back.
+  /// their materials are given back.
   void select(SlimeColor color) {
     if (!isUnlocked(color) || color == _selected) {
       return;
@@ -121,7 +126,8 @@ class Smelter {
     final previous = _selected;
     for (var i = 0; i < _furnaces.length; i++) {
       if (_furnaces[i] != null) {
-        gels[previous!] = gels[previous]! + Balance.bars[previous]!.gel;
+        final bar = Balance.bars[previous]!;
+        materials[bar.material] = materials[bar.material]! + bar.materials;
         _furnaces[i] = null;
       }
     }
@@ -163,7 +169,7 @@ class Smelter {
     }
   }
 
-  /// Puts a bar into every empty furnace, while there is gel.
+  /// Puts a bar into every empty furnace, while there are materials.
   void _fill() {
     final color = _selected;
     if (color == null) {
@@ -176,7 +182,8 @@ class Smelter {
 
   void _fillOne(int i, SlimeColor color) {
     if (_furnaces[i] == null && canAfford(color)) {
-      gels[color] = gels[color]! - Balance.bars[color]!.gel;
+      final bar = Balance.bars[color]!;
+      materials[bar.material] = materials[bar.material]! - bar.materials;
       _furnaces[i] = 0;
     }
   }

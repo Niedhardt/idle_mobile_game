@@ -68,7 +68,7 @@ const Map<Unlock, UnlockInfo> unlockInfo = {
   Unlock.blacksmith: (
     name: 'Blacksmith',
     description:
-        'Smelt gel into bars, and spend the bars on upgrades for the '
+        'Smelt materials into bars, and spend the bars on upgrades for the '
         'blacksmith and the hero.',
     art: blacksmithIconArt,
     overlay: BlacksmithView.id,

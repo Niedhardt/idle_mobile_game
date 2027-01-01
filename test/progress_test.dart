@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idle_mobile_game/game/balance.dart';
+import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
 import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
@@ -15,7 +16,10 @@ void main() {
         expect(progress.collectDrops(SlimeColor.green, never), 1);
       }
       expect(progress.collectDrops(SlimeColor.green, never), 0);
-      expect(progress.gels[SlimeColor.green], Balance.guaranteedGoldKills + 1);
+      expect(
+        progress.materials[GameMaterial.greenGel],
+        Balance.guaranteedGoldKills + 1,
+      );
       expect(progress.kills, Balance.guaranteedGoldKills + 1);
     });
 
@@ -23,11 +27,15 @@ void main() {
       final progress = Progress()
         ..collectDrops(SlimeColor.purple, _FixedRandom(0.99));
       expect(
-        progress.gels[SlimeColor.purple],
-        Balance.slimes[SlimeColor.purple]!.gel,
+        progress.materials[GameMaterial.purpleGel],
+        Balance.slimes[SlimeColor.purple]!.materials,
       );
-      for (final other in [SlimeColor.green, SlimeColor.blue, SlimeColor.red]) {
-        expect(progress.gels[other], 0);
+      for (final other in [
+        GameMaterial.greenGel,
+        GameMaterial.blueGel,
+        GameMaterial.redGel,
+      ]) {
+        expect(progress.materials[other], 0);
       }
     });
 
@@ -118,7 +126,7 @@ void main() {
     final progress = Progress()
       ..gold = 1 << 20
       ..experience = 300;
-    progress.gels[SlimeColor.red] = 7;
+    progress.materials[GameMaterial.redGel] = 7;
     progress
       ..buy(Upgrade.damage)
       ..buy(Upgrade.maxEnemies)
@@ -136,7 +144,7 @@ void main() {
       'enemyCount': 50,
     });
     expect(progress.gold, 0);
-    expect(progress.gels.values, everyElement(0));
+    expect(progress.materials.values, everyElement(0));
     expect(progress.levelOf(Upgrade.damage), 3);
     expect(
       progress.levelOf(Upgrade.targets),
@@ -147,16 +155,30 @@ void main() {
 
   test('a save from before the four gels keeps its gel as green gel', () {
     final progress = Progress.fromJson({'gold': 3, 'gel': 12});
-    expect(progress.gels[SlimeColor.green], 12);
-    expect(progress.gels[SlimeColor.blue], 0);
+    expect(progress.materials[GameMaterial.greenGel], 12);
+    expect(progress.materials[GameMaterial.blueGel], 0);
     expect(progress.gold, 3);
+  });
+
+  test('a save from before materials keeps its gel', () {
+    final progress = Progress.fromJson({
+      'gels': {'green': 5, 'red': 2},
+      'hero': {'gel': 3},
+    });
+    expect(progress.materials[GameMaterial.greenGel], 5);
+    expect(progress.materials[GameMaterial.redGel], 2);
+    expect(progress.materials[GameMaterial.blueGel], 0);
+    expect(progress.heroLevelOf(HeroUpgrade.materials), 3);
   });
 
   test('kills give gel of their own colour and experience', () {
     final progress = Progress()..collectDrops(SlimeColor.red, Random(1));
-    expect(progress.gels[SlimeColor.red], Balance.slimes[SlimeColor.red]!.gel);
-    expect(progress.gels[SlimeColor.green], 0);
-    expect(progress.gels[SlimeColor.purple], 0);
+    expect(
+      progress.materials[GameMaterial.redGel],
+      Balance.slimes[SlimeColor.red]!.materials,
+    );
+    expect(progress.materials[GameMaterial.greenGel], 0);
+    expect(progress.materials[GameMaterial.purpleGel], 0);
     expect(progress.experience, Balance.slimes[SlimeColor.red]!.experience);
   });
 }

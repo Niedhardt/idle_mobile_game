@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/game_save.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
-import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
 import 'package:idle_mobile_game/game/save_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,8 +37,8 @@ void main() {
       'run': {'level': 3, 'highestLevel': 5, 'health': 10, 'auto': true},
     })!;
     expect(save.level, 3);
-    expect(save.progress.gels[SlimeColor.green], 4);
-    expect(save.toJson()['version'], 5);
+    expect(save.progress.materials[GameMaterial.greenGel], 4);
+    expect(save.toJson()['version'], 6);
   });
 
   test('the store keeps a save on the device', () async {

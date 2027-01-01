@@ -1,40 +1,50 @@
+import 'game_material.dart';
 import 'slime_color.dart';
 
 /// What gold can be spent on.
 enum Upgrade { damage, attackSpeed, health, targets, maxEnemies }
 
-/// Upgrades to the blacksmith, paid with gel at first and bars later.
+/// Upgrades to the blacksmith, paid with materials at first and bars later.
 enum BlacksmithUpgrade { smeltingSpeed, nextBar, furnaces }
 
 /// Upgrades to the hero, paid with bars.
-enum HeroUpgrade { damage, health, gold, gel, fingerDamage, fingerSize }
+enum HeroUpgrade { damage, health, gold, materials, fingerDamage, fingerSize }
 
-enum Resource { gel, bar }
+enum Resource { material, bar }
 
-/// A price in gel or bars of one colour.
+/// A price in one material, or in bars of one colour.
 class Cost {
-  const Cost(this.resource, this.color, this.amount);
+  const Cost.material(GameMaterial this.material, this.amount)
+    : resource = Resource.material,
+      barColor = null;
 
-  const Cost.gel(SlimeColor color, int amount)
-    : this(Resource.gel, color, amount);
-
-  const Cost.bars(SlimeColor color, int amount)
-    : this(Resource.bar, color, amount);
+  const Cost.bars(SlimeColor this.barColor, this.amount)
+    : resource = Resource.bar,
+      material = null;
 
   final Resource resource;
-  final SlimeColor color;
+
+  /// The material, when [resource] is a material.
+  final GameMaterial? material;
+
+  /// The colour of bar, when [resource] is bars.
+  final SlimeColor? barColor;
   final int amount;
+
+  /// The colour of the material or bar.
+  SlimeColor get color => material?.color ?? barColor!;
 
   @override
   bool operator ==(Object other) =>
       other is Cost &&
       other.resource == resource &&
-      other.color == color &&
+      other.material == material &&
+      other.barColor == barColor &&
       other.amount == amount;
 
   @override
-  int get hashCode => Object.hash(resource, color, amount);
+  int get hashCode => Object.hash(resource, material, barColor, amount);
 
   @override
-  String toString() => '$amount ${color.name} ${resource.name}';
+  String toString() => '$amount ${material?.name ?? '${barColor!.name} bars'}';
 }

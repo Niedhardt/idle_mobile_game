@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:idle_mobile_game/game/balance.dart';
 import 'package:idle_mobile_game/game/format.dart';
 import 'package:idle_mobile_game/game/idle_game.dart';
+import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/battle.dart';
 import 'package:idle_mobile_game/game/model/game_save.dart';
 import 'package:idle_mobile_game/game/model/offline.dart';
@@ -37,20 +38,23 @@ void main() {
     expect(progress.kills, 0);
   });
 
-  test('time away earns gold, gel and experience, and moves up stages', () {
-    final (progress, battle) = newGame();
-    final report = away(progress, battle, const Duration(hours: 2))!;
-    expect(report.away, const Duration(hours: 2));
-    expect(report.capped, isFalse);
-    expect(report.gold, greaterThan(0));
-    expect(report.gold, progress.gold);
-    expect(report.gels[SlimeColor.green], greaterThan(0));
-    expect(report.experience, progress.experience);
-    expect(report.stageBefore, 1);
-    expect(report.stageAfter, greaterThan(1));
-    expect(battle.level, report.stageAfter);
-    expect(battle.auto, isTrue);
-  });
+  test(
+    'time away earns gold, materials and experience, and moves up stages',
+    () {
+      final (progress, battle) = newGame();
+      final report = away(progress, battle, const Duration(hours: 2))!;
+      expect(report.away, const Duration(hours: 2));
+      expect(report.capped, isFalse);
+      expect(report.gold, greaterThan(0));
+      expect(report.gold, progress.gold);
+      expect(report.materials[GameMaterial.greenGel], greaterThan(0));
+      expect(report.experience, progress.experience);
+      expect(report.stageBefore, 1);
+      expect(report.stageAfter, greaterThan(1));
+      expect(battle.level, report.stageAfter);
+      expect(battle.auto, isTrue);
+    },
+  );
 
   test('time away counts at half speed', () {
     final (progress, battle) = newGame();
@@ -80,7 +84,7 @@ void main() {
 
   test('the furnaces smelt at half speed while away', () {
     final (progress, battle) = newGame();
-    progress.gels[SlimeColor.green] = 1000;
+    progress.materials[GameMaterial.greenGel] = 1000;
     progress.smelter.select(SlimeColor.green);
     final report = away(progress, battle, const Duration(hours: 2))!;
     // 1 hour of smelting.
@@ -117,9 +121,9 @@ void main() {
     expect(battle.level, 1);
     expect(battle.auto, isFalse);
     expect(battle.canGoUp, isTrue);
-    expect(report.gels[SlimeColor.green], greaterThan(0));
-    for (final color in SlimeColor.values.skip(1)) {
-      expect(report.gels[color], 0);
+    expect(report.materials[GameMaterial.greenGel], greaterThan(0));
+    for (final material in GameMaterial.values.skip(1)) {
+      expect(report.materials[material], 0);
     }
   });
 

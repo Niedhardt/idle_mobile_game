@@ -3,17 +3,18 @@
 An idle mobile game inspired by Idle Obelisk Miner, built with Flutter and Flame
 for Android and iOS, with a web version mainly for testing. The game is set in a cat kingdom.
 A chonky cat fights slimes automatically through 13 stages, and the player
-helps by holding a finger on them. Gold buys upgrades. Each slime colour drops
-its own gel, and every kill gives experience, which raises the player level.
-At player level 5 the blacksmith unlocks: a grey cat who smelts gel into bars,
-one after another, even while the player is in the battle. Gel and bars pay
-for blacksmith upgrades (faster smelting, new colours of bar, more furnaces)
-and hero upgrades (damage, health, gold, gel and the finger). The game saves
-itself on the device, and keeps playing at half speed while it is closed, for
-up to 24 hours. Tapping the player level shows all of the player's stats. When something new
-unlocks, such as the blacksmith, a popup tells the player, and Go takes them
-there. With Auto off, the hero stays on the chosen stage while the game
-is closed, so the player can farm one colour of gel.
+helps by holding a finger on them. Gold buys upgrades. Monsters drop
+materials: each kind of monster drops its own, and each slime colour drops its
+own gel. Every kill gives experience, which raises the player level.
+At player level 5 the blacksmith unlocks: a grey cat who smelts materials into
+bars, one after another, even while the player is in the battle. Materials and
+bars pay for blacksmith upgrades (faster smelting, new colours of bar, more
+furnaces) and hero upgrades (damage, health, gold, materials and the finger).
+The game saves itself on the device, and keeps playing at half speed while it
+is closed, for up to 24 hours. With Auto off, the hero stays on the chosen
+stage while the game is closed, so the player can farm one material. Tapping
+the player level shows all of the player's stats. When something new unlocks,
+such as the blacksmith, a popup tells the player, and Go takes them there.
 
 ## Running it
 

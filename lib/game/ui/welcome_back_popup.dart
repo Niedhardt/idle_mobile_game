@@ -4,6 +4,7 @@ import '../components/pixel_art.dart';
 import '../components/slime_component.dart';
 import '../format.dart';
 import '../idle_game.dart';
+import '../model/game_material.dart';
 import '../model/slime_color.dart';
 import 'popup.dart';
 import 'resources_popup.dart';
@@ -95,13 +96,13 @@ class WelcomeBackPopup extends StatelessWidget {
           'Gold',
           '+${formatAmount(report.gold)}',
         ),
-        for (final color in SlimeColor.values)
-          if (report.gels[color]! > 0)
+        for (final material in GameMaterial.values)
+          if (report.materials[material]! > 0)
             row(
-              'gel-${color.name}',
-              PixelArtIcon(gelArt, SlimeComponent.paletteFor(color)),
-              gelNames[color]!,
-              '+${formatAmount(report.gels[color]!)}',
+              'material-${material.name}',
+              materialIcon(material),
+              materialNames[material]!,
+              '+${formatAmount(report.materials[material]!)}',
             ),
         for (final color in SlimeColor.values)
           if (report.bars[color]! > 0)

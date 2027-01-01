@@ -263,9 +263,10 @@ class _BlacksmithViewState extends State<BlacksmithView>
           '${barNames[color]}  ·  '
           '${formatTime(_smelter.secondsLeft(soonest)!)} left';
     } else {
+      final bar = Balance.bars[color]!;
       status =
-          'Waiting for ${gelNames[color]!.toLowerCase()}  ·  '
-          '${_smelter.gels[color]} / ${Balance.bars[color]!.gel}';
+          'Waiting for ${materialNames[bar.material]!.toLowerCase()}  ·  '
+          '${_smelter.materials[bar.material]} / ${bar.materials}';
     }
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -322,7 +323,8 @@ class _BlacksmithViewState extends State<BlacksmithView>
                 const SizedBox(height: 2),
                 FitText(
                   unlocked
-                      ? '${stats.gel} ${gelNames[color]!.toLowerCase()}'
+                      ? '${stats.materials} '
+                            '${materialNames[stats.material]!.toLowerCase()}'
                             '  ·  ${formatTime(stats.seconds)}'
                       : 'Unlocks with an upgrade',
                   style: const TextStyle(color: softInk),
@@ -395,7 +397,7 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// An upgrade paid with gel or bars: its level, what it gives now and
+/// An upgrade paid with materials or bars: its level, what it gives now and
 /// next, and a button showing the price.
 class _UpgradeRow extends StatelessWidget {
   const _UpgradeRow({
@@ -448,11 +450,14 @@ class _UpgradeRow extends StatelessWidget {
             label: cost == null ? 'Max' : formatAmount(cost.amount),
             icon: cost == null
                 ? null
-                : PixelArtIcon(
-                    cost.resource == Resource.gel ? gelArt : barArt,
-                    SlimeComponent.paletteFor(cost.color),
-                    pixel: 2,
-                  ),
+                : switch (cost.resource) {
+                    Resource.material => materialIcon(cost.material!, pixel: 2),
+                    Resource.bar => PixelArtIcon(
+                      barArt,
+                      SlimeComponent.paletteFor(cost.color),
+                      pixel: 2,
+                    ),
+                  },
             width: 84,
             onTap: canPay ? onBuy : null,
           ),
@@ -472,7 +477,7 @@ const Map<HeroUpgrade, String> heroUpgradeNames = {
   HeroUpgrade.damage: 'Damage',
   HeroUpgrade.health: 'Health',
   HeroUpgrade.gold: 'More gold',
-  HeroUpgrade.gel: 'More gel',
+  HeroUpgrade.materials: 'More materials',
   HeroUpgrade.fingerDamage: 'Finger damage',
   HeroUpgrade.fingerSize: 'Finger size',
 };

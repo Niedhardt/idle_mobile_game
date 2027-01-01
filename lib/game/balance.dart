@@ -1,3 +1,4 @@
+import 'model/game_material.dart';
 import 'model/slime_color.dart';
 import 'model/upgrade.dart';
 
@@ -34,31 +35,35 @@ abstract final class Balance {
 
   static const Map<SlimeColor, EnemyStats> slimes = {
     SlimeColor.green: EnemyStats(
+      material: GameMaterial.greenGel,
       health: 10,
       damage: 1,
       gold: 1,
-      gel: 1,
+      materials: 1,
       experience: 1,
     ),
     SlimeColor.blue: EnemyStats(
+      material: GameMaterial.blueGel,
       health: 25,
       damage: 3,
       gold: 3,
-      gel: 1,
+      materials: 1,
       experience: 3,
     ),
     SlimeColor.red: EnemyStats(
+      material: GameMaterial.redGel,
       health: 60,
       damage: 8,
       gold: 8,
-      gel: 1,
+      materials: 1,
       experience: 8,
     ),
     SlimeColor.purple: EnemyStats(
+      material: GameMaterial.purpleGel,
       health: 150,
       damage: 20,
       gold: 20,
-      gel: 1,
+      materials: 1,
       experience: 20,
     ),
   };
@@ -76,13 +81,29 @@ abstract final class Balance {
 
   // Blacksmith.
 
-  /// What one bar of each colour costs in gel of the same colour, and how
+  /// The material one bar of each colour is smelted from, how much, and how
   /// long it takes.
   static const Map<SlimeColor, BarStats> bars = {
-    SlimeColor.green: BarStats(gel: 20, seconds: 300),
-    SlimeColor.blue: BarStats(gel: 30, seconds: 600),
-    SlimeColor.red: BarStats(gel: 40, seconds: 1200),
-    SlimeColor.purple: BarStats(gel: 50, seconds: 2400),
+    SlimeColor.green: BarStats(
+      material: GameMaterial.greenGel,
+      materials: 20,
+      seconds: 300,
+    ),
+    SlimeColor.blue: BarStats(
+      material: GameMaterial.blueGel,
+      materials: 30,
+      seconds: 600,
+    ),
+    SlimeColor.red: BarStats(
+      material: GameMaterial.redGel,
+      materials: 40,
+      seconds: 1200,
+    ),
+    SlimeColor.purple: BarStats(
+      material: GameMaterial.purpleGel,
+      materials: 50,
+      seconds: 2400,
+    ),
   };
 
   /// Furnaces the blacksmith starts with.
@@ -93,12 +114,13 @@ abstract final class Balance {
   static const double smeltTapShare = 0.005;
 
   /// The price of each level of the blacksmith's upgrades. The number of
-  /// prices is the highest level. The first levels cost gel, later ones bars.
+  /// prices is the highest level. The first levels cost materials, later ones
+  /// bars.
   static const Map<BlacksmithUpgrade, List<Cost>> blacksmithUpgrades = {
     BlacksmithUpgrade.smeltingSpeed: [
-      Cost.gel(SlimeColor.green, 100),
-      Cost.gel(SlimeColor.green, 200),
-      Cost.gel(SlimeColor.green, 400),
+      Cost.material(GameMaterial.greenGel, 100),
+      Cost.material(GameMaterial.greenGel, 200),
+      Cost.material(GameMaterial.greenGel, 400),
       Cost.bars(SlimeColor.green, 10),
       Cost.bars(SlimeColor.green, 20),
       Cost.bars(SlimeColor.green, 35),
@@ -136,14 +158,15 @@ abstract final class Balance {
 
   // Hero upgrades, paid with bars.
 
-  /// What one level adds. Damage, health, gold and gel are shares: 0.1 is
+  /// What one level adds. Damage, health, gold and materials are
+  /// shares: 0.1 is
   /// 10 % more. Finger damage is a share of the character's damage, and
   /// finger size is added to the finger's reach.
   static const Map<HeroUpgrade, double> heroUpgradeSteps = {
     HeroUpgrade.damage: 0.03,
     HeroUpgrade.health: 0.03,
     HeroUpgrade.gold: 0.04,
-    HeroUpgrade.gel: 0.04,
+    HeroUpgrade.materials: 0.04,
     HeroUpgrade.fingerDamage: 0.02,
     HeroUpgrade.fingerSize: 3,
   };
@@ -155,7 +178,7 @@ abstract final class Balance {
     HeroUpgrade.damage: 3,
     HeroUpgrade.health: 3,
     HeroUpgrade.gold: 4,
-    HeroUpgrade.gel: 4,
+    HeroUpgrade.materials: 4,
     HeroUpgrade.fingerDamage: 3,
     HeroUpgrade.fingerSize: 4,
   };
@@ -228,7 +251,8 @@ class EnemyStats {
     required this.health,
     required this.damage,
     required this.gold,
-    required this.gel,
+    required this.material,
+    required this.materials,
     required this.experience,
   });
 
@@ -238,17 +262,27 @@ class EnemyStats {
   /// How much gold it drops, when it drops any.
   final int gold;
 
-  /// How much gel of its own colour it always drops.
-  final int gel;
+  /// The material it drops.
+  final GameMaterial material;
+
+  /// How much of [material] it always drops.
+  final int materials;
 
   /// How much experience it always gives.
   final int experience;
 }
 
 class BarStats {
-  const BarStats({required this.gel, required this.seconds});
+  const BarStats({
+    required this.material,
+    required this.materials,
+    required this.seconds,
+  });
 
-  final int gel;
+  final GameMaterial material;
+
+  /// How much of [material] one bar takes.
+  final int materials;
   final double seconds;
 }
 

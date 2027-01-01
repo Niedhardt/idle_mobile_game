@@ -109,9 +109,9 @@ List<(String, List<Stat>)> statsOf(IdleGame game) {
           formatMultiplier(progress.heroValueOf(HeroUpgrade.gold)),
         ),
         stat(
-          'gel-bonus',
-          'Gel',
-          formatMultiplier(progress.heroValueOf(HeroUpgrade.gel)),
+          'materials-bonus',
+          'Materials',
+          formatMultiplier(progress.heroValueOf(HeroUpgrade.materials)),
         ),
       ],
     ),
