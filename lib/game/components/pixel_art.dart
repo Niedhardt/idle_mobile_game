@@ -132,3 +132,58 @@ const gelArt = PixelArt([
   '.obbbbo.',
   '..oooo..',
 ]);
+
+/// Icons for the bottom bar, drawn in one ink colour.
+
+/// An arrow pointing up: upgrades.
+const upgradesIconArt = PixelArt([
+  '....oo....',
+  '...oooo...',
+  '..oooooo..',
+  '.oooooooo.',
+  'oooooooooo',
+  '...oooo...',
+  '...oooo...',
+  '...oooo...',
+  '...oooo...',
+  '...oooo...',
+]);
+
+/// An anvil: the blacksmith.
+const blacksmithIconArt = PixelArt([
+  '..........',
+  'oooooooooo',
+  '.ooooooooo',
+  '..oooooooo',
+  '....oooo..',
+  '....oooo..',
+  '...oooooo.',
+  '..oooooooo',
+  '..oooooooo',
+  '..........',
+]);
+
+/// Three dots: more.
+const moreIconArt = PixelArt([
+  '..........',
+  '..........',
+  '..........',
+  '..........',
+  'oo..oo..oo',
+  'oo..oo..oo',
+  '..........',
+  '..........',
+  '..........',
+  '..........',
+]);
+
+/// A padlock, on buttons that are not unlocked yet.
+const padlockArt = PixelArt([
+  '..ooo..',
+  '.o...o.',
+  '.o...o.',
+  'ooooooo',
+  'ooo.ooo',
+  'ooo.ooo',
+  'ooooooo',
+]);

@@ -3,15 +3,20 @@ import 'dart:convert';
 import 'package:flame/components.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:idle_mobile_game/game/balance.dart';
 import 'package:idle_mobile_game/game/components/game_button.dart';
 import 'package:idle_mobile_game/game/components/pixel_art.dart';
 import 'package:idle_mobile_game/game/components/slime_component.dart';
 import 'package:idle_mobile_game/game/idle_game.dart';
 import 'package:idle_mobile_game/game/model/battle.dart';
 import 'package:idle_mobile_game/game/model/game_save.dart';
+import 'package:idle_mobile_game/game/model/player_level.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
+import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
 import 'package:idle_mobile_game/game/save_store.dart';
+import 'package:idle_mobile_game/game/ui/popup.dart';
+import 'package:idle_mobile_game/game/ui/resources_popup.dart';
 import 'package:idle_mobile_game/game/ui/upgrades_popup.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -24,6 +29,10 @@ void main() {
       swordArt,
       coinArt,
       gelArt,
+      upgradesIconArt,
+      blacksmithIconArt,
+      moreIconArt,
+      padlockArt,
     ]) {
       expect(art.rows.map((row) => row.length).toSet(), {art.width});
     }
@@ -31,6 +40,21 @@ void main() {
     expect(characterBlinkArt.width, characterArt.width);
     expect(characterBlinkArt.height, characterArt.height);
   });
+
+  /// Taps a button drawn in the game.
+  Future<void> tapButton(
+    WidgetTester tester,
+    IdleGame game,
+    bool Function(GameButton) which,
+  ) async {
+    final button = game.world.children.whereType<GameButton>().singleWhere(
+      which,
+    );
+    final screen = game.camera.localToGlobal(button.absoluteCenter);
+    await tester.tapAt(Offset(screen.x, screen.y));
+    // Lets the tap recognizers' timers run out.
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 
   Future<void> pumpUntil(
     WidgetTester tester,
@@ -85,14 +109,8 @@ void main() {
     // Lets the tap recognizers' timers run out.
     Future<void> settle() => tester.pump(const Duration(milliseconds: 100));
 
-    Future<void> openPopup() async {
-      final button = game.world.children.whereType<GameButton>().singleWhere(
-        (b) => b.label?.call() == 'Upgrades',
-      );
-      final screen = game.camera.localToGlobal(button.absoluteCenter);
-      await tester.tapAt(Offset(screen.x, screen.y));
-      await settle();
-    }
+    Future<void> openPopup() =>
+        tapButton(tester, game, (b) => b.art == upgradesIconArt);
 
     Future<void> tapKey(String key) async {
       await tester.tap(find.byKey(ValueKey(key)));
@@ -122,6 +140,71 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await settle();
     expect(game.overlays.isActive(UpgradesPopup.id), isFalse);
+  });
+
+  testWidgets('the gels are shown in a popup from the top bar', (tester) async {
+    final game = IdleGame();
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+    game.progress.gels[SlimeColor.blue] = 42;
+
+    await tapButton(tester, game, (b) => b.art == gelArt);
+    expect(game.overlays.isActive(ResourcesPopup.id), isTrue);
+    await tester.pump(const Duration(milliseconds: 300));
+    final blue = find.byKey(const ValueKey('gel-blue'));
+    expect(tester.widget<FitText>(blue).text, '42');
+
+    await tester.tap(find.byKey(const ValueKey('resources-close')));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(ResourcesPopup.id), isFalse);
+  });
+
+  testWidgets('the blacksmith button unlocks at its player level', (
+    tester,
+  ) async {
+    final game = IdleGame();
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+    final blacksmith = game.world.children.whereType<GameButton>().singleWhere(
+      (b) => b.art == blacksmithIconArt,
+    );
+    expect(blacksmith.lockText, 'Lv ${Balance.blacksmithLevel}');
+
+    var needed = 0;
+    for (var level = 1; level < Balance.blacksmithLevel; level++) {
+      needed += PlayerLevel.neededFor(level);
+    }
+    game.progress.experience = needed;
+    expect(blacksmith.lockText, isNull);
+  });
+
+  testWidgets('the speed button makes the battle run faster', (tester) async {
+    final game = IdleGame(testingTools: true);
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+    bool isSpeed(GameButton b) => b.label?.call().startsWith('x') ?? false;
+
+    expect(game.speed, 1);
+    await tapButton(tester, game, isSpeed);
+    expect(game.speed, 5);
+    await tapButton(tester, game, isSpeed);
+    expect(game.speed, 20);
+    await tapButton(tester, game, isSpeed);
+    expect(game.speed, 1);
+
+    // At x20, a few seconds clear several stages.
+    game.speed = 20;
+    await pumpUntil(tester, () => game.battle.level >= 3, frames: 100);
+  });
+
+  testWidgets('release builds have no speed button', (tester) async {
+    final game = IdleGame(testingTools: false);
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+    final labels = game.world.children.whereType<GameButton>().map(
+      (b) => b.label?.call(),
+    );
+    expect(labels, isNot(contains('x1')));
   });
 
   testWidgets('a disabled buy button does nothing', (tester) async {

@@ -2,6 +2,8 @@ import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flutter/painting.dart';
 
+import 'pixel_art.dart';
+
 enum ButtonIcon { up, down }
 
 /// A button whose text and state are read every frame.
@@ -10,9 +12,14 @@ class GameButton extends PositionComponent with TapCallbacks {
     required this.onPressed,
     this.label,
     this.icon,
+    this.art,
+    this.artPalette,
+    this.locked,
+    this.onLocked,
     this.enabled,
     this.highlighted,
     this.fontSize = 14,
+    super.key,
     super.position,
     super.size,
     super.anchor,
@@ -21,6 +28,17 @@ class GameButton extends PositionComponent with TapCallbacks {
   final void Function() onPressed;
   final String Function()? label;
   final ButtonIcon? icon;
+
+  /// Pixel art drawn in the middle. Without [artPalette] it is drawn in ink.
+  final PixelArt? art;
+  final Map<String, Color>? artPalette;
+
+  /// Returns a short text, such as "Lv 5", while the button is locked, and
+  /// null once it is unlocked. A locked button shows a padlock and the text.
+  final String? Function()? locked;
+
+  /// Called instead of [onPressed] when a locked button is tapped.
+  final void Function()? onLocked;
   final bool Function()? enabled;
 
   /// Shown in a stronger colour, such as a toggle that is on.
@@ -38,13 +56,17 @@ class GameButton extends PositionComponent with TapCallbacks {
 
   bool get isEnabled => enabled?.call() ?? true;
 
+  String? get lockText => locked?.call();
+
   @override
   void onTapDown(TapDownEvent event) => _isPressed = true;
 
   @override
   void onTapUp(TapUpEvent event) {
     _isPressed = false;
-    if (isEnabled) {
+    if (lockText != null) {
+      onLocked?.call();
+    } else if (isEnabled) {
       onPressed();
     }
   }
@@ -55,8 +77,9 @@ class GameButton extends PositionComponent with TapCallbacks {
   @override
   void render(Canvas canvas) {
     final rect = size.toRect();
+    final lock = lockText;
     final Paint fill;
-    if (!isEnabled) {
+    if (!isEnabled || lock != null) {
       fill = _disabled;
     } else if (_isPressed) {
       fill = _pressed;
@@ -74,7 +97,14 @@ class GameButton extends PositionComponent with TapCallbacks {
       fill,
     );
 
-    final ink = isEnabled ? _ink : const Color(0xFF9A8878);
+    final ink = isEnabled && lock == null ? _ink : const Color(0xFF9A8878);
+    if (lock != null) {
+      _drawLock(canvas, lock, ink);
+      return;
+    }
+    if (art != null) {
+      _drawArt(canvas, art!, artPalette ?? {'o': ink}, size.y / 2);
+    }
     if (icon != null) {
       _drawArrow(canvas, rect, icon!, Paint()..color = ink);
     }
@@ -88,6 +118,35 @@ class GameButton extends PositionComponent with TapCallbacks {
         ),
       ).render(canvas, text, size / 2, anchor: Anchor.center);
     }
+  }
+
+  void _drawArt(
+    Canvas canvas,
+    PixelArt art,
+    Map<String, Color> palette,
+    double centerY,
+  ) {
+    const pixel = 2.0;
+    canvas
+      ..save()
+      ..translate(
+        ((size.x - art.width * pixel) / 2).roundToDouble(),
+        (centerY - art.height * pixel / 2).roundToDouble(),
+      );
+    art.render(canvas, pixel, palette);
+    canvas.restore();
+  }
+
+  void _drawLock(Canvas canvas, String text, Color ink) {
+    _drawArt(canvas, padlockArt, {'o': ink}, size.y / 2 - 5);
+    TextPaint(
+      style: TextStyle(color: ink, fontSize: 9, fontWeight: FontWeight.bold),
+    ).render(
+      canvas,
+      text,
+      Vector2(size.x / 2, size.y / 2 + 9),
+      anchor: Anchor.center,
+    );
   }
 
   static void _drawArrow(Canvas canvas, Rect rect, ButtonIcon icon, Paint p) {

@@ -33,11 +33,46 @@ abstract final class Balance {
   static const double enemyAttackInterval = 1.5;
 
   static const Map<SlimeColor, EnemyStats> slimes = {
-    SlimeColor.green: EnemyStats(health: 10, damage: 1, gold: 1, gel: 1),
-    SlimeColor.blue: EnemyStats(health: 25, damage: 3, gold: 3, gel: 2),
-    SlimeColor.red: EnemyStats(health: 60, damage: 8, gold: 8, gel: 4),
-    SlimeColor.purple: EnemyStats(health: 150, damage: 20, gold: 20, gel: 8),
+    SlimeColor.green: EnemyStats(
+      health: 10,
+      damage: 1,
+      gold: 1,
+      gel: 1,
+      experience: 1,
+    ),
+    SlimeColor.blue: EnemyStats(
+      health: 25,
+      damage: 3,
+      gold: 3,
+      gel: 2,
+      experience: 3,
+    ),
+    SlimeColor.red: EnemyStats(
+      health: 60,
+      damage: 8,
+      gold: 8,
+      gel: 4,
+      experience: 8,
+    ),
+    SlimeColor.purple: EnemyStats(
+      health: 150,
+      damage: 20,
+      gold: 20,
+      gel: 8,
+      experience: 20,
+    ),
   };
+
+  // Player level.
+
+  /// The experience needed to go from player level 1 to 2.
+  static const int firstLevelExperience = 80;
+
+  /// Each player level needs this many times more experience than the last.
+  static const double levelExperienceGrowth = 1.5;
+
+  /// The player level that unlocks the blacksmith.
+  static const int blacksmithLevel = 5;
 
   // Gold.
 
@@ -90,6 +125,7 @@ class EnemyStats {
     required this.damage,
     required this.gold,
     required this.gel,
+    required this.experience,
   });
 
   final double health;
@@ -98,8 +134,11 @@ class EnemyStats {
   /// How much gold it drops, when it drops any.
   final int gold;
 
-  /// How much slime gel it always drops.
+  /// How much gel of its own colour it always drops.
   final int gel;
+
+  /// How much experience it always gives.
+  final int experience;
 }
 
 class UpgradeStats {

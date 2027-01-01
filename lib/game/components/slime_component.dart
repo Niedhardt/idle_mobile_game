@@ -21,7 +21,7 @@ class SlimeComponent extends PositionComponent {
   static const double _deathTime = 0.25;
 
   final Enemy enemy;
-  late final Map<String, Color> _palette = _paletteFor(enemy.color);
+  late final Map<String, Color> _palette = paletteFor(enemy.color);
 
   double _time = 0;
   double _hop = 0;
@@ -77,7 +77,7 @@ class SlimeComponent extends PositionComponent {
     canvas.restore();
   }
 
-  static Map<String, Color> _paletteFor(SlimeColor color) {
+  static Map<String, Color> paletteFor(SlimeColor color) {
     final (outline, body, highlight) = switch (color) {
       SlimeColor.green => (0xFF2F6B3A, 0xFF6CC75A, 0xFFC4F0A8),
       SlimeColor.blue => (0xFF2B4C8C, 0xFF5AA2EE, 0xFFBDE0FF),

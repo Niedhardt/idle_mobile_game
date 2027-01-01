@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:idle_mobile_game/game/model/game_save.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
+import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
 import 'package:idle_mobile_game/game/save_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -27,6 +28,17 @@ void main() {
     expect(GameSave.fromJson(null), isNull);
     expect(GameSave.fromJson({'version': 99}), isNull);
     expect(GameSave.fromJson({'version': 1, 'progress': {}}), isNull);
+  });
+
+  test('a save from version 1 still loads', () {
+    final save = GameSave.fromJson({
+      'version': 1,
+      'progress': {'gold': 9, 'gel': 4},
+      'run': {'level': 3, 'highestLevel': 5, 'health': 10, 'auto': true},
+    })!;
+    expect(save.level, 3);
+    expect(save.progress.gels[SlimeColor.green], 4);
+    expect(save.toJson()['version'], 2);
   });
 
   test('the store keeps a save on the device', () async {

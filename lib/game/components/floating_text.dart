@@ -3,21 +3,26 @@ import 'package:flutter/painting.dart';
 
 /// Text that floats upwards and disappears, such as damage or gold.
 class FloatingText extends TextComponent {
-  FloatingText(String text, {required Color color, super.position})
-    : super(
-        text: text,
-        anchor: Anchor.center,
-        priority: 10,
-        textRenderer: TextPaint(
-          style: TextStyle(
-            color: color,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      );
+  FloatingText(
+    String text, {
+    required Color color,
+    super.position,
+    double seconds = 0.7,
+  }) : _timeLeft = seconds,
+       super(
+         text: text,
+         anchor: Anchor.center,
+         priority: 10,
+         textRenderer: TextPaint(
+           style: TextStyle(
+             color: color,
+             fontSize: 20,
+             fontWeight: FontWeight.bold,
+           ),
+         ),
+       );
 
-  double _timeLeft = 0.7;
+  double _timeLeft;
 
   @override
   void update(double dt) {

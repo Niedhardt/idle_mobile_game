@@ -2,15 +2,22 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 
+/// A bar that fills up, such as health or experience.
 class HealthBar extends PositionComponent {
-  HealthBar({required this.fraction, super.position, super.size, super.anchor});
+  HealthBar({
+    required this.fraction,
+    Color color = const Color(0xFFE5526A),
+    super.position,
+    super.size,
+    super.anchor,
+  }) : _full = Paint()..color = color;
 
   /// How full the bar is, from 0 to 1.
   final double Function() fraction;
 
   static final Paint _border = Paint()..color = const Color(0xFF4A3A34);
   static final Paint _empty = Paint()..color = const Color(0xFF9A8878);
-  static final Paint _full = Paint()..color = const Color(0xFFE5526A);
+  final Paint _full;
 
   @override
   void render(Canvas canvas) {

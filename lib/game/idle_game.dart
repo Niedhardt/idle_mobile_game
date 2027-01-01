@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/widgets.dart' show AppLifecycleState, Widget;
 
 import 'balance.dart';
@@ -18,30 +19,39 @@ import 'format.dart';
 import 'model/battle.dart';
 import 'model/game_save.dart';
 import 'model/progress.dart';
+import 'model/slime_color.dart';
 import 'model/upgrade.dart';
 import 'save_store.dart';
+import 'ui/resources_popup.dart';
 import 'ui/upgrades_popup.dart';
 
 /// Draws a [Battle], lets the player control it, and saves the game.
 class IdleGame extends FlameGame {
-  IdleGame({GameSave? save, this._store, Battle? battle, Random? random})
-    : progress = save?.progress ?? Progress(),
-      battle = battle ?? Battle(),
-      _save = save,
-      _random = random ?? Random(),
-      super(
-        // The same portrait view on every screen, with bars around it if needed.
-        camera: CameraComponent.withFixedResolution(
-          width: _width,
-          height: _height,
-        ),
-      );
+  IdleGame({
+    GameSave? save,
+    this._store,
+    Battle? battle,
+    Random? random,
+    bool? testingTools,
+  }) : testingTools = testingTools ?? kDebugMode,
+       progress = save?.progress ?? Progress(),
+       battle = battle ?? Battle(),
+       _save = save,
+       _random = random ?? Random(),
+       super(
+         // The same portrait view on every screen, with bars around it if needed.
+         camera: CameraComponent.withFixedResolution(
+           width: _width,
+           height: _height,
+         ),
+       );
 
   /// The game with its popups, ready to be shown.
   static Widget widgetFor(IdleGame game) => GameWidget<IdleGame>(
     game: game,
     overlayBuilderMap: {
       UpgradesPopup.id: (context, game) => UpgradesPopup(game: game),
+      ResourcesPopup.id: (context, game) => ResourcesPopup(game: game),
     },
   );
 
@@ -64,15 +74,27 @@ class IdleGame extends FlameGame {
   final SaveStore? _store;
   final Random _random;
 
+  /// Tools for testing, such as the speed button. On in debug builds, which
+  /// `flutter run` makes, and never in release builds for the stores.
+  final bool testingTools;
+
+  /// How many times faster than normal the battle runs. Only the speed button
+  /// changes it.
+  int speed = 1;
+  static const List<int> testingSpeeds = [1, 5, 20];
+
   final Map<Enemy, SlimeComponent> _slimes = {};
   late final CharacterComponent _character;
   late final FingerArea _finger;
-  late final TextComponent _levelText;
+  late final TextComponent _stageText;
+  late final TextComponent _playerLevelText;
   late final TextComponent _healthText;
   late final TextComponent _defeatText;
   late final TextComponent _goldText;
-  late final TextComponent _gelText;
   double _saveTimer = _saveInterval;
+
+  /// The player level last shown, to notice a level up.
+  int _playerLevel = 1;
 
   @override
   Color backgroundColor() => _ink;
@@ -100,13 +122,10 @@ class IdleGame extends FlameGame {
     _healthText = _text(13, Vector2(_width / 2, 562));
     _defeatText = _text(32, Vector2(_width / 2, 200));
     _goldText = _text(16, Vector2(34, _topBar / 2), anchor: Anchor.centerLeft);
-    _gelText = _text(
-      16,
-      Vector2(_width - 34, _topBar / 2),
-      anchor: Anchor.centerRight,
-    );
+    _playerLevelText = _text(14, Vector2(_width / 2, 11));
     const barMiddle = (_bottomBar + _height) / 2;
-    _levelText = _text(15, Vector2(72, barMiddle));
+    _stageText = _text(14, Vector2(80, barMiddle));
+    _playerLevel = progress.playerLevel.level;
 
     await world.addAll([
       Meadow(size: Vector2(_width, _height)),
@@ -115,9 +134,35 @@ class IdleGame extends FlameGame {
         Rect.fromLTWH(0, _bottomBar, _width, _height - _bottomBar),
       ),
       _PixelIcon(coinArt, _coinPalette, position: Vector2(10, 9)),
-      _PixelIcon(gelArt, _gelPalette, position: Vector2(_width - 26, 9)),
       _goldText,
-      _gelText,
+      _playerLevelText,
+      HealthBar(
+        fraction: () => progress.playerLevel.fraction,
+        color: const Color(0xFF8FDCC2),
+        position: Vector2(_width / 2, 21),
+        size: Vector2(80, 8),
+        anchor: Anchor.topCenter,
+      ),
+      GameButton(
+        art: gelArt,
+        artPalette: SlimeComponent.paletteFor(SlimeColor.green),
+        position: Vector2(_width - 6, _topBar / 2),
+        size: Vector2(36, 28),
+        anchor: Anchor.centerRight,
+        onPressed: () => overlays.add(ResourcesPopup.id),
+      ),
+      if (testingTools)
+        GameButton(
+          label: () => 'x$speed',
+          fontSize: 12,
+          position: Vector2(_width - 48, _topBar / 2),
+          size: Vector2(40, 24),
+          anchor: Anchor.centerRight,
+          highlighted: () => speed > 1,
+          onPressed: () => speed =
+              testingSpeeds[(testingSpeeds.indexOf(speed) + 1) %
+                  testingSpeeds.length],
+        ),
       _finger,
       _character,
       HealthBar(
@@ -129,20 +174,20 @@ class IdleGame extends FlameGame {
       _healthText,
       _defeatText,
 
-      // The bottom bar: level down, level, level up, Auto, and Upgrades.
+      // The bottom bar: stage down, stage, stage up, Auto, and the menus.
       GameButton(
         icon: ButtonIcon.down,
-        position: Vector2(8, barMiddle),
-        size: Vector2(36, 32),
+        position: Vector2(6, barMiddle),
+        size: Vector2(34, 32),
         anchor: Anchor.centerLeft,
         enabled: () => battle.canGoDown,
         onPressed: battle.goDown,
       ),
-      _levelText,
+      _stageText,
       GameButton(
         icon: ButtonIcon.up,
-        position: Vector2(100, barMiddle),
-        size: Vector2(36, 32),
+        position: Vector2(120, barMiddle),
+        size: Vector2(34, 32),
         anchor: Anchor.centerLeft,
         enabled: () => battle.canGoUp,
         onPressed: battle.goUp,
@@ -150,22 +195,43 @@ class IdleGame extends FlameGame {
       GameButton(
         label: () => 'Auto',
         fontSize: 13,
-        position: Vector2(144, barMiddle),
-        size: Vector2(56, 32),
+        position: Vector2(160, barMiddle),
+        size: Vector2(50, 32),
         anchor: Anchor.centerLeft,
         highlighted: () => battle.auto,
         enabled: () => battle.phase != BattlePhase.defeated,
         onPressed: () => battle.auto = !battle.auto,
       ),
       GameButton(
-        label: () => 'Upgrades',
-        fontSize: 15,
-        position: Vector2(_width - 8, barMiddle),
-        size: Vector2(112, 32),
-        anchor: Anchor.centerRight,
+        art: upgradesIconArt,
+        position: Vector2(220, barMiddle),
+        size: Vector2(42, 32),
+        anchor: Anchor.centerLeft,
         // Stands out when there is something to buy.
         highlighted: () => Upgrade.values.any(progress.canBuy),
         onPressed: () => overlays.add(UpgradesPopup.id),
+      ),
+      GameButton(
+        art: blacksmithIconArt,
+        position: Vector2(266, barMiddle),
+        size: Vector2(42, 32),
+        anchor: Anchor.centerLeft,
+        locked: () => progress.playerLevel.level < Balance.blacksmithLevel
+            ? 'Lv ${Balance.blacksmithLevel}'
+            : null,
+        onLocked: () => _notice('Unlocks at Lv ${Balance.blacksmithLevel}'),
+        // The blacksmith itself is the next step.
+        onPressed: () => _notice('The blacksmith opens soon'),
+      ),
+      GameButton(
+        art: moreIconArt,
+        position: Vector2(312, barMiddle),
+        size: Vector2(42, 32),
+        anchor: Anchor.centerLeft,
+        // Holds later sub-games. None are planned yet.
+        locked: () => '',
+        onLocked: () => _notice('More to come later'),
+        onPressed: () {},
       ),
     ]);
 
@@ -185,6 +251,11 @@ class IdleGame extends FlameGame {
       }
       ..onEnemyKilled = (enemy) {
         final gold = progress.collectDrops(enemy.color, _random);
+        final playerLevel = progress.playerLevel.level;
+        if (playerLevel > _playerLevel) {
+          _playerLevel = playerLevel;
+          _notice('Level up! Lv $playerLevel');
+        }
         if (gold > 0) {
           _float(
             '+${formatAmount(gold)} gold',
@@ -206,14 +277,14 @@ class IdleGame extends FlameGame {
 
   @override
   void update(double dt) {
-    battle.update(min(dt, _maxFrame));
-    _levelText.text = 'Lv ${battle.level}';
+    battle.update(min(dt, _maxFrame) * speed);
+    _stageText.text = 'Stage ${battle.level}';
+    _playerLevelText.text = 'Lv ${progress.playerLevel.level}';
     _healthText.text =
         '${formatAmount(battle.health.ceil())} / '
         '${formatAmount(battle.maxHealth.ceil())}';
     _defeatText.text = battle.phase == BattlePhase.defeated ? 'Defeated!' : '';
     _goldText.text = formatAmount(progress.gold);
-    _gelText.text = formatAmount(progress.gel);
 
     _saveTimer -= dt;
     if (_saveTimer <= 0) {
@@ -295,9 +366,20 @@ class IdleGame extends FlameGame {
     world.addAll(_slimes.values);
   }
 
-  void _float(String text, Vector2 position, Color color) {
-    world.add(FloatingText(text, color: color, position: position));
+  void _float(
+    String text,
+    Vector2 position,
+    Color color, {
+    double seconds = 0.7,
+  }) {
+    world.add(
+      FloatingText(text, color: color, position: position, seconds: seconds),
+    );
   }
+
+  /// A short message in the middle of the screen.
+  void _notice(String text) =>
+      _float(text, Vector2(_width / 2, 160), _ink, seconds: 1.6);
 
   /// Rows of up to four, centred above the character.
   static List<Vector2> _enemyPositions(int count) {
@@ -344,11 +426,6 @@ class IdleGame extends FlameGame {
     'o': Color(0xFFA8740A),
     'y': Color(0xFFF2C230),
     'l': Color(0xFFFFF1A8),
-  };
-  static const Map<String, Color> _gelPalette = {
-    'o': Color(0xFF2F6B3A),
-    'b': Color(0xFF6CC75A),
-    'l': Color(0xFFC4F0A8),
   };
 }
 

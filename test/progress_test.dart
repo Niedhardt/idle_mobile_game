@@ -15,7 +15,7 @@ void main() {
         expect(progress.collectDrops(SlimeColor.green, never), 1);
       }
       expect(progress.collectDrops(SlimeColor.green, never), 0);
-      expect(progress.gel, Balance.guaranteedGoldKills + 1);
+      expect(progress.gels[SlimeColor.green], Balance.guaranteedGoldKills + 1);
       expect(progress.kills, Balance.guaranteedGoldKills + 1);
     });
 
@@ -36,6 +36,7 @@ void main() {
       for (var i = 1; i < stats.length; i++) {
         expect(stats[i].gold, greaterThan(stats[i - 1].gold));
         expect(stats[i].gel, greaterThan(stats[i - 1].gel));
+        expect(stats[i].experience, greaterThan(stats[i - 1].experience));
       }
     });
   });
@@ -105,7 +106,8 @@ void main() {
   test('a saved game reads back the same', () {
     final progress = Progress()
       ..gold = 1 << 20
-      ..gel = 7;
+      ..experience = 300;
+    progress.gels[SlimeColor.red] = 7;
     progress
       ..buy(Upgrade.damage)
       ..buy(Upgrade.maxEnemies)
@@ -123,13 +125,27 @@ void main() {
       'enemyCount': 50,
     });
     expect(progress.gold, 0);
-    expect(progress.gel, 0);
+    expect(progress.gels.values, everyElement(0));
     expect(progress.levelOf(Upgrade.damage), 3);
     expect(
       progress.levelOf(Upgrade.targets),
       Balance.upgrades[Upgrade.targets]!.maxLevel,
     );
     expect(progress.enemyCount, progress.maxEnemies);
+  });
+
+  test('a save from before the four gels keeps its gel as green gel', () {
+    final progress = Progress.fromJson({'gold': 3, 'gel': 12});
+    expect(progress.gels[SlimeColor.green], 12);
+    expect(progress.gels[SlimeColor.blue], 0);
+    expect(progress.gold, 3);
+  });
+
+  test('kills give gel of their own colour and experience', () {
+    final progress = Progress()..collectDrops(SlimeColor.red, Random(1));
+    expect(progress.gels[SlimeColor.red], Balance.slimes[SlimeColor.red]!.gel);
+    expect(progress.gels[SlimeColor.green], 0);
+    expect(progress.experience, Balance.slimes[SlimeColor.red]!.experience);
   });
 }
 

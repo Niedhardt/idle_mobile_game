@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../balance.dart';
+import 'player_level.dart';
 import 'slime_color.dart';
 import 'upgrade.dart';
 
@@ -13,8 +14,15 @@ class Progress {
     int read(Object? value) => value is int ? max(0, value) : 0;
     final progress = Progress()
       ..gold = read(json['gold'])
-      ..gel = read(json['gel'])
+      ..experience = read(json['experience'])
       ..kills = read(json['kills']);
+    final gels = json['gels'];
+    for (final color in SlimeColor.values) {
+      progress.gels[color] = gels is Map ? read(gels[color.name]) : 0;
+    }
+    // Saves from before the four gels had one gel, which was green.
+    progress.gels[SlimeColor.green] =
+        progress.gels[SlimeColor.green]! + read(json['gel']);
     final levels = json['upgrades'];
     for (final upgrade in Upgrade.values) {
       final level = levels is Map ? read(levels[upgrade.name]) : 0;
@@ -28,18 +36,28 @@ class Progress {
   }
 
   int gold = 0;
-  int gel = 0;
+
+  /// Gel of each slime colour, used by the blacksmith.
+  final Map<SlimeColor, int> gels = {
+    for (final color in SlimeColor.values) color: 0,
+  };
+
+  /// All experience ever gained. It never goes down.
+  int experience = 0;
   int kills = 0;
   int _enemyCount = 1;
   final Map<Upgrade, int> _levels = {};
 
   Map<String, dynamic> toJson() => {
     'gold': gold,
-    'gel': gel,
+    'gels': {for (final c in SlimeColor.values) c.name: gels[c]},
+    'experience': experience,
     'kills': kills,
     'enemyCount': enemyCount,
     'upgrades': {for (final u in Upgrade.values) u.name: levelOf(u)},
   };
+
+  PlayerLevel get playerLevel => PlayerLevel.of(experience);
 
   int levelOf(Upgrade upgrade) => _levels[upgrade] ?? 0;
 
@@ -97,7 +115,8 @@ class Progress {
   int collectDrops(SlimeColor color, Random random) {
     final stats = Balance.slimes[color]!;
     kills++;
-    gel += stats.gel;
+    gels[color] = gels[color]! + stats.gel;
+    experience += stats.experience;
     final dropsGold =
         kills <= Balance.guaranteedGoldKills ||
         random.nextDouble() < Balance.goldChance;

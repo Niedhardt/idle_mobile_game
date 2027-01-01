@@ -34,6 +34,9 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
   - `save_store.dart`: saves to the device with `shared_preferences`, every
     2 seconds and when the app is put away. The save format is in
     `model/game_save.dart`. Change its version when the format changes.
+- Debug builds, which `flutter run` makes, have testing tools that release
+  builds never show: a speed button in the top bar (x1, x5, x20). See
+  `IdleGame.testingTools`.
 - Run the formatter, analysis and tests before committing.
 - The app ID uses the placeholder `com.example`. It must be replaced before the
   first app store upload.
