@@ -1,7 +1,11 @@
 # CLAUDE.md
 
 This repository holds the code for an idle mobile game inspired by Idle Obelisk
-Miner. No engine has been chosen and there is no code yet.
+Miner. There is no code yet.
+
+- **Engine:** Flutter with Flame
+- **Platforms:** Android, iOS and web. Web is mainly for testing.
+- **Goal:** a released game
 
 - **Never push to `main` or `master`. Always work in a branch.**
 - The shared rules, `PLANNING.md`, `TODO.md` and `QUESTIONS.md` live in
