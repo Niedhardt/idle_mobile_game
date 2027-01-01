@@ -1,0 +1,152 @@
+import 'dart:math';
+
+import '../balance.dart';
+import 'slime_color.dart';
+
+/// The blacksmith's furnaces. They smelt gel into bars of the same colour,
+/// one bar after another, while there is gel. They keep going while the
+/// player is in the battle.
+class Smelter {
+  Smelter({required this.gels});
+
+  /// Reads a save. [gels] is where the gel is taken from.
+  factory Smelter.fromJson(
+    Map<String, dynamic> json, {
+    required Map<SlimeColor, int> gels,
+  }) {
+    final smelter = Smelter(gels: gels);
+    final bars = json['bars'];
+    for (final color in SlimeColor.values) {
+      final count = bars is Map ? bars[color.name] : null;
+      smelter.bars[color] = count is int ? max(0, count) : 0;
+    }
+    final selected = json['selected'];
+    smelter._selected = SlimeColor.values
+        .where((c) => c.name == selected && smelter.isUnlocked(c))
+        .firstOrNull;
+    final furnaces = json['furnaces'];
+    if (furnaces is List && smelter._selected != null) {
+      final time = Balance.bars[smelter._selected]!.seconds;
+      for (final (i, elapsed) in furnaces.indexed) {
+        // A furnace with a number has a bar in it, and its gel is paid.
+        if (i < smelter._furnaces.length && elapsed is num) {
+          smelter._furnaces[i] = elapsed.toDouble().clamp(0, time);
+        }
+      }
+    }
+    return smelter;
+  }
+
+  /// Shared with the player's progress, so smelting uses up the same gel.
+  final Map<SlimeColor, int> gels;
+
+  /// Bars of each colour.
+  final Map<SlimeColor, int> bars = {
+    for (final color in SlimeColor.values) color: 0,
+  };
+
+  /// Seconds each furnace has smelted its current bar, or null when it is
+  /// empty.
+  final List<double?> _furnaces = List.filled(Balance.startingFurnaces, null);
+
+  SlimeColor? _selected;
+
+  /// Called when a bar is done.
+  void Function(SlimeColor color)? onBarDone;
+
+  Map<String, dynamic> toJson() => {
+    'bars': {for (final c in SlimeColor.values) c.name: bars[c]},
+    'selected': _selected?.name,
+    'furnaces': _furnaces,
+  };
+
+  /// The bar being smelted, or null before the player picks one.
+  SlimeColor? get selected => _selected;
+
+  int get furnaceCount => _furnaces.length;
+
+  /// Only green bars for now. An upgrade will unlock the next colours.
+  bool isUnlocked(SlimeColor color) => color == SlimeColor.green;
+
+  /// Whether furnace [i] has a bar in it.
+  bool isSmelting(int i) => _furnaces[i] != null;
+
+  /// How far along furnace [i]'s bar is, from 0 to 1.
+  double fractionOf(int i) {
+    final elapsed = _furnaces[i];
+    return elapsed == null ? 0 : elapsed / Balance.bars[_selected]!.seconds;
+  }
+
+  /// Seconds until furnace [i]'s bar is done, or null when it is empty.
+  double? secondsLeft(int i) {
+    final elapsed = _furnaces[i];
+    return elapsed == null ? null : Balance.bars[_selected]!.seconds - elapsed;
+  }
+
+  /// Whether there is enough gel for another bar of [color].
+  bool canAfford(SlimeColor color) => gels[color]! >= Balance.bars[color]!.gel;
+
+  /// Switches to bars of [color]. Bars that were not done are stopped, and
+  /// their gel is given back.
+  void select(SlimeColor color) {
+    if (!isUnlocked(color) || color == _selected) {
+      return;
+    }
+    final previous = _selected;
+    for (var i = 0; i < _furnaces.length; i++) {
+      if (_furnaces[i] != null) {
+        gels[previous!] = gels[previous]! + Balance.bars[previous]!.gel;
+        _furnaces[i] = null;
+      }
+    }
+    _selected = color;
+    _fill();
+  }
+
+  /// Tapping the furnace. Speeds up every bar a little.
+  void help() => update(Balance.smeltTapSeconds);
+
+  void update(double dt) {
+    final color = _selected;
+    if (color == null) {
+      return;
+    }
+    final time = Balance.bars[color]!.seconds;
+    _fill();
+    for (var i = 0; i < _furnaces.length; i++) {
+      var left = dt;
+      // A long update can finish several bars in a row.
+      while (_furnaces[i] != null && left > 0) {
+        final elapsed = _furnaces[i]!;
+        final step = min(left, time - elapsed);
+        left -= step;
+        if (elapsed + step >= time) {
+          _furnaces[i] = null;
+          bars[color] = bars[color]! + 1;
+          onBarDone?.call(color);
+          _fillOne(i, color);
+        } else {
+          _furnaces[i] = elapsed + step;
+        }
+      }
+    }
+  }
+
+  /// Puts a bar into every empty furnace, while there is gel.
+  void _fill() {
+    final color = _selected;
+    if (color == null) {
+      return;
+    }
+    for (var i = 0; i < _furnaces.length; i++) {
+      _fillOne(i, color);
+    }
+  }
+
+  void _fillOne(int i, SlimeColor color) {
+    if (_furnaces[i] == null && canAfford(color)) {
+      gels[color] = gels[color]! - Balance.bars[color]!.gel;
+      _furnaces[i] = 0;
+    }
+  }
+}

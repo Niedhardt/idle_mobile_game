@@ -1,0 +1,117 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:idle_mobile_game/game/balance.dart';
+import 'package:idle_mobile_game/game/components/game_button.dart';
+import 'package:idle_mobile_game/game/components/pixel_art.dart';
+import 'package:idle_mobile_game/game/idle_game.dart';
+import 'package:idle_mobile_game/game/model/player_level.dart';
+import 'package:idle_mobile_game/game/model/slime_color.dart';
+import 'package:idle_mobile_game/game/ui/blacksmith_view.dart';
+import 'package:idle_mobile_game/game/ui/popup.dart';
+import 'package:idle_mobile_game/game/ui/resources_popup.dart';
+
+void main() {
+  final green = Balance.bars[SlimeColor.green]!;
+
+  /// A game where the blacksmith is unlocked, with the view open.
+  Future<IdleGame> openBlacksmith(WidgetTester tester) async {
+    final game = IdleGame(testingTools: false);
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+    for (var level = 1; level < Balance.blacksmithLevel; level++) {
+      game.progress.experience += PlayerLevel.neededFor(level);
+    }
+    final button = game.world.children.whereType<GameButton>().singleWhere(
+      (b) => b.art == blacksmithIconArt,
+    );
+    final screen = game.camera.localToGlobal(button.absoluteCenter);
+    await tester.tapAt(Offset(screen.x, screen.y));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(game.overlays.isActive(BlacksmithView.id), isTrue);
+    return game;
+  }
+
+  Future<void> tapKey(WidgetTester tester, String key) async {
+    await tester.tap(find.byKey(ValueKey(key)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  String textOf(WidgetTester tester, String key) =>
+      tester.widget<FitText>(find.byKey(ValueKey(key))).text;
+
+  testWidgets('the blacksmith smelts the bar the player picks', (tester) async {
+    final game = await openBlacksmith(tester);
+    final smelter = game.progress.smelter;
+    expect(textOf(tester, 'furnace-status'), 'Pick a bar to smelt');
+
+    game.progress.gels[SlimeColor.green] = green.gel;
+    await tapKey(tester, 'smelt-green');
+    expect(smelter.selected, SlimeColor.green);
+    expect(smelter.isSmelting(0), isTrue);
+    expect(textOf(tester, 'furnace-status'), startsWith('Green bar'));
+
+    // Tapping the furnace helps a little.
+    final before = smelter.secondsLeft(0)!;
+    await tapKey(tester, 'furnace');
+    expect(smelter.secondsLeft(0)!, lessThan(before - 0.4));
+
+    // Bars that are locked cannot be picked.
+    await tapKey(tester, 'smelt-blue');
+    expect(smelter.selected, SlimeColor.green);
+  });
+
+  testWidgets('smelting keeps going in the battle', (tester) async {
+    final game = await openBlacksmith(tester);
+    game.progress.gels[SlimeColor.green] = green.gel;
+    await tapKey(tester, 'smelt-green');
+    await tapKey(tester, 'blacksmith-back');
+    expect(game.overlays.isActive(BlacksmithView.id), isFalse);
+
+    game.speed = 20;
+    for (
+      var i = 0;
+      i < 40 && game.progress.smelter.bars[SlimeColor.green] == 0;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(game.progress.smelter.bars[SlimeColor.green], 1);
+  });
+
+  testWidgets('the resources popup in the blacksmith shows the bars', (
+    tester,
+  ) async {
+    final game = await openBlacksmith(tester);
+    game.progress.smelter.bars[SlimeColor.green] = 3;
+    await tapKey(tester, 'blacksmith-resources');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(game.overlays.isActive(ResourcesPopup.blacksmithId), isTrue);
+    expect(textOf(tester, 'bar-green'), '3');
+
+    await tapKey(tester, '${ResourcesPopup.blacksmithId}-close');
+    expect(game.overlays.isActive(ResourcesPopup.blacksmithId), isFalse);
+    expect(game.overlays.isActive(BlacksmithView.id), isTrue);
+  });
+
+  testWidgets('the icon buttons switch between the views', (tester) async {
+    await openBlacksmith(tester);
+    expect(find.byKey(const ValueKey('smelt-green')), findsOneWidget);
+    await tapKey(tester, 'tab-blacksmith');
+    expect(find.byKey(const ValueKey('smelt-green')), findsNothing);
+    expect(find.text('Blacksmith upgrades'), findsOneWidget);
+    await tapKey(tester, 'tab-hero');
+    expect(find.text('Hero upgrades'), findsOneWidget);
+    await tapKey(tester, 'tab-smelting');
+    expect(find.byKey(const ValueKey('smelt-green')), findsOneWidget);
+  });
+
+  testWidgets('the battle resources popup has no bars', (tester) async {
+    final game = IdleGame(testingTools: false);
+    await tester.pumpWidget(IdleGame.widgetFor(game));
+    await tester.pump();
+    game.overlays.add(ResourcesPopup.id);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('gel-green')), findsOneWidget);
+    expect(find.byKey(const ValueKey('bar-green')), findsNothing);
+  });
+}

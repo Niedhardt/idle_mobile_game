@@ -74,6 +74,23 @@ abstract final class Balance {
   /// The player level that unlocks the blacksmith.
   static const int blacksmithLevel = 5;
 
+  // Blacksmith.
+
+  /// What one bar of each colour costs in gel of the same colour, and how
+  /// long it takes.
+  static const Map<SlimeColor, BarStats> bars = {
+    SlimeColor.green: BarStats(gel: 10, seconds: 60),
+    SlimeColor.blue: BarStats(gel: 10, seconds: 120),
+    SlimeColor.red: BarStats(gel: 10, seconds: 240),
+    SlimeColor.purple: BarStats(gel: 10, seconds: 480),
+  };
+
+  /// Furnaces the blacksmith starts with.
+  static const int startingFurnaces = 1;
+
+  /// How many seconds one tap on the furnace takes off the bars.
+  static const double smeltTapSeconds = 0.5;
+
   // Gold.
 
   /// The chance that an enemy drops gold.
@@ -139,6 +156,13 @@ class EnemyStats {
 
   /// How much experience it always gives.
   final int experience;
+}
+
+class BarStats {
+  const BarStats({required this.gel, required this.seconds});
+
+  final int gel;
+  final double seconds;
 }
 
 class UpgradeStats {

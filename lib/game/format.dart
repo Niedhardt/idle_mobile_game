@@ -15,3 +15,9 @@ String formatAmount(num amount) {
   final digits = value >= 99.95 ? 0 : 1;
   return '${value.toStringAsFixed(digits)}${units[unit]}';
 }
+
+/// Minutes and seconds, rounded up, such as 1:05.
+String formatTime(double seconds) {
+  final whole = seconds.ceil();
+  return '${whole ~/ 60}:${(whole % 60).toString().padLeft(2, '0')}';
+}

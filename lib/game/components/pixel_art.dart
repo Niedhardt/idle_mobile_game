@@ -187,3 +187,81 @@ const padlockArt = PixelArt([
   'ooo.ooo',
   'ooooooo',
 ]);
+
+/// A flame: the smelting view.
+const smeltingIconArt = PixelArt([
+  '....o.....',
+  '...oo.....',
+  '...ooo..o.',
+  '..oooo.oo.',
+  '..ooooooo.',
+  '.oooo.ooo.',
+  '.ooo...oo.',
+  '.ooo...oo.',
+  '..oo..oo..',
+  '...oooo...',
+]);
+
+/// A hammer: the blacksmith's upgrades.
+const hammerIconArt = PixelArt([
+  '.oooooooo.',
+  '.oooooooo.',
+  '.oooooooo.',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '....oo....',
+  '..........',
+]);
+
+/// A paw: the hero's upgrades.
+const pawIconArt = PixelArt([
+  '..oo..oo..',
+  '..oo..oo..',
+  'oo......oo',
+  'oo......oo',
+  '...oooo...',
+  '..oooooo..',
+  '.oooooooo.',
+  '.oooooooo.',
+  '..oo..oo..',
+  '..........',
+]);
+
+/// o outline, b bar, l highlight. Drawn with a slime colour's palette.
+const barArt = PixelArt([
+  '..oooooo..',
+  '.ollllllo.',
+  'obbbbbbbbo',
+  'obbbbbbbbo',
+  'oooooooooo',
+]);
+
+/// o outline, s stone, t dark stone, k inside, r, f and y fire from dark to
+/// bright.
+const furnaceArt = PixelArt([
+  '......oooooooooo......',
+  '......osssssssso......',
+  '......ostsssssto......',
+  '......osssssssso......',
+  '..oooooooooooooooooo..',
+  '..osssssssssssssssso..',
+  '.osssstssssssssstssso.',
+  '.osssssssssssssssssso.',
+  '.ostsoooooooooooostso.',
+  '.osssokkkkkkkkkkossso.',
+  '.osssokkkkkkkkkkossso.',
+  '.ostsokkrrrrrrkkostso.',
+  '.osssokrryyyyrrkossso.',
+  '.osssorryyyyyyrrossso.',
+  '.osssorfyyyyyyfrossso.',
+  '.ostsorffyyyyffrostso.',
+  '.osssorrffffffrrossso.',
+  '.osssoooooooooooossso.',
+  '.osssssssssssssssssso.',
+  '.ostsssstssssstssstso.',
+  '.osssssssssssssssssso.',
+  '.oooooooooooooooooooo.',
+]);

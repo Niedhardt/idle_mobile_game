@@ -9,6 +9,7 @@ const Color paper = Color(0xFFF6EBD3);
 const Color goldInk = Color(0xFFA8740A);
 const Color softInk = Color(0xFF6E5A4E);
 const Color rowColor = Color(0xFFFFF8E8);
+const Color highlight = Color(0xFF8FDCC2);
 
 /// A popup over the battle, which keeps running. Tapping outside it or on X
 /// closes it. The keys of the backdrop and X are "[id]-backdrop" and
@@ -158,11 +159,15 @@ class PixelButton extends StatefulWidget {
     required this.label,
     required this.width,
     required this.onTap,
+    this.highlighted = false,
   });
 
   final String label;
   final double width;
   final VoidCallback? onTap;
+
+  /// Shown in the highlight colour, such as the bar being smelted.
+  final bool highlighted;
 
   @override
   State<PixelButton> createState() => _PixelButtonState();
@@ -175,7 +180,9 @@ class _PixelButtonState extends State<PixelButton> {
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
     final Color fill;
-    if (!enabled) {
+    if (widget.highlighted) {
+      fill = highlight;
+    } else if (!enabled) {
       fill = const Color(0xFFD9CBB8);
     } else if (_pressed) {
       fill = const Color(0xFFE2D3B0);
@@ -205,9 +212,50 @@ class _PixelButtonState extends State<PixelButton> {
           alignment: Alignment.center,
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: enabled ? ink : const Color(0xFF9A8878),
+            color: enabled || widget.highlighted
+                ? ink
+                : const Color(0xFF9A8878),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A button with a pixel art icon, matching the buttons drawn in the game.
+/// [selected] shows it in the highlight colour.
+class PixelIconButton extends StatelessWidget {
+  const PixelIconButton({
+    super.key,
+    required this.art,
+    required this.onTap,
+    this.selected = false,
+    this.width = 56,
+    this.height = 36,
+    this.palette = const {'o': ink},
+  });
+
+  final PixelArt art;
+  final Map<String, Color> palette;
+  final VoidCallback onTap;
+  final bool selected;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: width,
+        height: height,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? highlight : const Color(0xFFFFF3D6),
+          border: Border.all(color: ink, width: 2),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: PixelArtIcon(art, palette, pixel: 2),
       ),
     );
   }

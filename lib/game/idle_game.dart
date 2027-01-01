@@ -22,6 +22,7 @@ import 'model/progress.dart';
 import 'model/slime_color.dart';
 import 'model/upgrade.dart';
 import 'save_store.dart';
+import 'ui/blacksmith_view.dart';
 import 'ui/resources_popup.dart';
 import 'ui/upgrades_popup.dart';
 
@@ -52,6 +53,9 @@ class IdleGame extends FlameGame {
     overlayBuilderMap: {
       UpgradesPopup.id: (context, game) => UpgradesPopup(game: game),
       ResourcesPopup.id: (context, game) => ResourcesPopup(game: game),
+      BlacksmithView.id: (context, game) => BlacksmithView(game: game),
+      ResourcesPopup.blacksmithId: (context, game) =>
+          ResourcesPopup(game: game, withBars: true),
     },
   );
 
@@ -220,8 +224,7 @@ class IdleGame extends FlameGame {
             ? 'Lv ${Balance.blacksmithLevel}'
             : null,
         onLocked: () => _notice('Unlocks at Lv ${Balance.blacksmithLevel}'),
-        // The blacksmith itself is the next step.
-        onPressed: () => _notice('The blacksmith opens soon'),
+        onPressed: () => overlays.add(BlacksmithView.id),
       ),
       GameButton(
         art: moreIconArt,
@@ -277,7 +280,10 @@ class IdleGame extends FlameGame {
 
   @override
   void update(double dt) {
-    battle.update(min(dt, _maxFrame) * speed);
+    final step = min(dt, _maxFrame) * speed;
+    battle.update(step);
+    // The furnaces keep going while the player is in the battle.
+    progress.smelter.update(step);
     _stageText.text = 'Stage ${battle.level}';
     _playerLevelText.text = 'Lv ${progress.playerLevel.level}';
     _healthText.text =

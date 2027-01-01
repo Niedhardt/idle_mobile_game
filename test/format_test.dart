@@ -16,4 +16,12 @@ void main() {
     expect(formatAmount(250000000), '250M');
     expect(formatAmount(7e12), '7.0T');
   });
+
+  test('times are minutes and seconds, rounded up', () {
+    expect(formatTime(60), '1:00');
+    expect(formatTime(59.2), '1:00');
+    expect(formatTime(5), '0:05');
+    expect(formatTime(0), '0:00');
+    expect(formatTime(125), '2:05');
+  });
 }

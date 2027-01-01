@@ -3,6 +3,7 @@ import 'dart:math';
 import '../balance.dart';
 import 'player_level.dart';
 import 'slime_color.dart';
+import 'smelter.dart';
 import 'upgrade.dart';
 
 /// Everything the player keeps after a defeat.
@@ -32,6 +33,10 @@ class Progress {
           : min(level, maxLevel);
     }
     progress.enemyCount = read(json['enemyCount']);
+    final smelter = json['smelter'];
+    if (smelter is Map<String, dynamic>) {
+      progress.smelter = Smelter.fromJson(smelter, gels: progress.gels);
+    }
     return progress;
   }
 
@@ -41,6 +46,9 @@ class Progress {
   final Map<SlimeColor, int> gels = {
     for (final color in SlimeColor.values) color: 0,
   };
+
+  /// The blacksmith's furnaces and the bars they made.
+  late Smelter smelter = Smelter(gels: gels);
 
   /// All experience ever gained. It never goes down.
   int experience = 0;
@@ -55,6 +63,7 @@ class Progress {
     'kills': kills,
     'enemyCount': enemyCount,
     'upgrades': {for (final u in Upgrade.values) u.name: levelOf(u)},
+    'smelter': smelter.toJson(),
   };
 
   PlayerLevel get playerLevel => PlayerLevel.of(experience);
