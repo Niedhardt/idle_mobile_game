@@ -5,7 +5,6 @@ import 'package:idle_mobile_game/game/balance.dart';
 import 'package:idle_mobile_game/game/model/monster.dart';
 import 'package:idle_mobile_game/game/model/game_material.dart';
 import 'package:idle_mobile_game/game/model/progress.dart';
-import 'package:idle_mobile_game/game/model/slime_color.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
 
 void main() {
@@ -39,16 +38,14 @@ void main() {
       );
     });
 
-    test('from blue on, prices also take wing orbs one colour weaker', () {
+    test('prices move along the orbs in the order they unlock', () {
       for (final prices in Balance.transmuteUpgrades.values) {
+        var last = -1;
         for (final price in prices) {
-          final main = price.first;
-          if (main.resource == Resource.orb && main.color != SlimeColor.green) {
-            expect(price, hasLength(2));
-            expect(price.last.material.kind, MonsterKind.bat);
-            expect(price.last.color.index, main.color.index - 1);
-          } else {
-            expect(price, hasLength(1));
+          final cost = price.single;
+          if (cost.resource == Resource.orb) {
+            expect(cost.material.index, greaterThanOrEqualTo(last));
+            last = cost.material.index;
           }
         }
       }
@@ -74,15 +71,28 @@ void main() {
       expect(all.buyTransmute(upgrade), isFalse);
     });
 
-    test('the next colour unlocks gel and wing orbs of that colour', () {
+    test('orbs unlock one at a time: all gel orbs, then wing orbs', () {
       final progress = rich();
       expect(progress.transmuter.isUnlocked(GameMaterial.blueGel), isFalse);
-      progress.buyTransmute(TransmuteUpgrade.nextColour);
+      progress.buyTransmute(TransmuteUpgrade.nextOrb);
       expect(progress.transmuter.isUnlocked(GameMaterial.blueGel), isTrue);
-      expect(progress.transmuter.isUnlocked(GameMaterial.blueWing), isTrue);
       expect(progress.transmuter.isUnlocked(GameMaterial.redGel), isFalse);
+      expect(progress.transmuter.isUnlocked(GameMaterial.greenWing), isFalse);
       progress.transmuter.select(GameMaterial.blueGel);
       expect(progress.transmuter.selected, GameMaterial.blueGel);
+
+      // Green wing orbs come after purple gel orbs.
+      progress
+        ..buyTransmute(TransmuteUpgrade.nextOrb)
+        ..buyTransmute(TransmuteUpgrade.nextOrb);
+      expect(progress.transmuter.isUnlocked(GameMaterial.purpleGel), isTrue);
+      expect(progress.transmuter.isUnlocked(GameMaterial.greenWing), isFalse);
+      progress.buyTransmute(TransmuteUpgrade.nextOrb);
+      expect(progress.transmuter.isUnlocked(GameMaterial.greenWing), isTrue);
+      expect(
+        Balance.transmuteUpgrades[TransmuteUpgrade.nextOrb]!.length,
+        GameMaterial.values.length - 1,
+      );
     });
 
     test('fewer materials makes orbs cheaper', () {
@@ -117,23 +127,19 @@ void main() {
   });
 
   group('hero upgrades', () {
-    test('prices move through the colours of gel orb', () {
+    test('prices move through every orb, in the order they unlock', () {
       final progress = rich();
       const upgrade = HeroUpgrade.damage;
-      final seen = <SlimeColor>[];
+      final seen = <GameMaterial>[];
       while (progress.heroCostOf(upgrade) != null) {
-        final price = progress.heroCostOf(upgrade)!;
-        final cost = price.first;
+        final cost = progress.heroCostOf(upgrade)!.single;
         expect(cost.resource, Resource.orb);
-        expect(cost.material.kind, MonsterKind.slime);
-        // From blue on, some wing orbs one colour weaker too.
-        expect(price, hasLength(cost.color == SlimeColor.green ? 1 : 2));
-        if (seen.isEmpty || seen.last != cost.color) {
-          seen.add(cost.color);
+        if (seen.isEmpty || seen.last != cost.material) {
+          seen.add(cost.material);
         }
         expect(progress.buyHero(upgrade), isTrue);
       }
-      expect(seen, SlimeColor.values);
+      expect(seen, GameMaterial.values);
       expect(progress.heroLevelOf(upgrade), Progress.heroMaxLevel);
     });
 
@@ -182,24 +188,32 @@ void main() {
         'circles': [5],
       },
     });
-    expect(progress.transmuteLevelOf(TransmuteUpgrade.nextColour), 2);
+    expect(progress.transmuteLevelOf(TransmuteUpgrade.nextOrb), 2);
     expect(progress.transmuter.orbs[GameMaterial.greenGel], 4);
     expect(progress.transmuter.orbs[GameMaterial.redGel], 1);
     expect(progress.transmuter.selected, GameMaterial.redGel);
     expect(progress.transmuter.isTransmuting(0), isTrue);
   });
 
+  test('a save from version 9 keeps its next colour level as next orb', () {
+    final progress = Progress.fromJson({
+      'transmutationist': {'nextColour': 2},
+    });
+    expect(progress.transmuteLevelOf(TransmuteUpgrade.nextOrb), 2);
+    expect(progress.unlockedOrbs, 3);
+  });
+
   test('upgrade levels are saved and corrected when damaged', () {
     final progress = rich()
       ..buyTransmute(TransmuteUpgrade.circles)
-      ..buyTransmute(TransmuteUpgrade.nextColour)
+      ..buyTransmute(TransmuteUpgrade.nextOrb)
       ..buyTransmute(TransmuteUpgrade.fewerMaterials)
       ..buyHero(HeroUpgrade.fingerSize);
-    progress.transmuter.select(GameMaterial.blueWing);
+    progress.transmuter.select(GameMaterial.blueGel);
     final copy = Progress.fromJson(progress.toJson());
     expect(copy.toJson(), progress.toJson());
     expect(copy.transmuter.circleCount, 2);
-    expect(copy.transmuter.selected, GameMaterial.blueWing);
+    expect(copy.transmuter.selected, GameMaterial.blueGel);
     expect(copy.transmuter.materialShare, progress.transmuter.materialShare);
 
     final damaged = Progress.fromJson({
@@ -210,7 +224,7 @@ void main() {
       damaged.transmuteLevelOf(TransmuteUpgrade.circles),
       Balance.transmuteUpgrades[TransmuteUpgrade.circles]!.length,
     );
-    expect(damaged.transmuteLevelOf(TransmuteUpgrade.nextColour), 0);
+    expect(damaged.transmuteLevelOf(TransmuteUpgrade.nextOrb), 0);
     expect(damaged.heroLevelOf(HeroUpgrade.damage), Progress.heroMaxLevel);
   });
 
@@ -224,7 +238,7 @@ void main() {
       },
     });
     expect(progress.transmuteLevelOf(TransmuteUpgrade.transmutingSpeed), 4);
-    expect(progress.transmuteLevelOf(TransmuteUpgrade.nextColour), 1);
+    expect(progress.transmuteLevelOf(TransmuteUpgrade.nextOrb), 1);
     expect(progress.transmuteLevelOf(TransmuteUpgrade.circles), 1);
     expect(progress.transmuter.orbs[GameMaterial.greenGel], 7);
     expect(progress.transmuter.selected, GameMaterial.blueGel);

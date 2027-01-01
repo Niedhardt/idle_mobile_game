@@ -5,7 +5,6 @@ import 'battle.dart';
 import 'game_material.dart';
 import 'monster.dart';
 import 'player_level.dart';
-import 'slime_color.dart';
 import 'transmuter.dart';
 import 'upgrade.dart';
 
@@ -48,17 +47,21 @@ class Progress {
     // with smelting speed and furnaces.
     const oldNames = {
       TransmuteUpgrade.transmutingSpeed: 'smeltingSpeed',
-      TransmuteUpgrade.nextColour: 'nextBar',
+      TransmuteUpgrade.nextOrb: 'nextBar',
       TransmuteUpgrade.fewerMaterials: 'fewerMaterials',
       TransmuteUpgrade.circles: 'furnaces',
     };
     final transmutationist = json['transmutationist'];
     final blacksmith = json['blacksmith'];
     for (final upgrade in TransmuteUpgrade.values) {
-      // Next colour was called next bar before version 9.
+      // Next orb was called next bar before version 9, and next colour in
+      // version 9.
       final level = transmutationist is Map
           ? read(
               transmutationist[upgrade.name] ??
+                  (upgrade == TransmuteUpgrade.nextOrb
+                      ? transmutationist['nextColour']
+                      : null) ??
                   transmutationist[oldNames[upgrade]],
             )
           : blacksmith is Map
@@ -88,7 +91,7 @@ class Progress {
         transmuter,
         materials: progress.materials,
         circles: progress.circleCount,
-        unlockedColours: progress.unlockedColours,
+        unlockedOrbs: progress.unlockedOrbs,
       );
     }
     progress._applyTransmuter();
@@ -115,7 +118,7 @@ class Progress {
 
   /// Hero upgrades stop when the price has gone through every colour of bar.
   static final int heroMaxLevel =
-      Balance.heroLevelsPerColour * SlimeColor.values.length;
+      Balance.heroLevelsPerOrb * GameMaterial.values.length;
 
   Map<String, dynamic> toJson() => {
     'gold': gold,
@@ -265,8 +268,9 @@ class Progress {
   int get circleCount =>
       Balance.startingCircles + transmuteLevelOf(TransmuteUpgrade.circles);
 
-  /// How many colours of orb can be made, starting with green.
-  int get unlockedColours => 1 + transmuteLevelOf(TransmuteUpgrade.nextColour);
+  /// How many orbs can be made, in the order of [GameMaterial], starting
+  /// with green gel.
+  int get unlockedOrbs => 1 + transmuteLevelOf(TransmuteUpgrade.nextOrb);
 
   /// The share of an orb's materials needed with [level] of the upgrade for
   /// fewer materials.
@@ -275,7 +279,7 @@ class Progress {
 
   void _applyTransmuter() {
     transmuter
-      ..unlockedColours = unlockedColours
+      ..unlockedOrbs = unlockedOrbs
       ..materialShare = materialShareAt(
         transmuteLevelOf(TransmuteUpgrade.fewerMaterials),
       )
@@ -309,24 +313,11 @@ class Progress {
     if (level >= heroMaxLevel) {
       return null;
     }
-    final color = SlimeColor.values[level ~/ Balance.heroLevelsPerColour];
+    final orb = GameMaterial.values[level ~/ Balance.heroLevelsPerOrb];
     final amount =
         Balance.heroUpgradeCosts[upgrade]! *
-        pow(Balance.heroUpgradeCostGrowth, level % Balance.heroLevelsPerColour);
-    final orbs = amount.round();
-    final gel = GameMaterial.values.firstWhere(
-      (m) => m.color == color && m.kind == MonsterKind.slime,
-    );
-    if (color == SlimeColor.green) {
-      return [Cost.orbs(gel, orbs)];
-    }
-    final wing = GameMaterial.values.firstWhere(
-      (m) => m.color.index == color.index - 1 && m.kind == MonsterKind.bat,
-    );
-    return [
-      Cost.orbs(gel, orbs),
-      Cost.orbs(wing, max(1, (orbs * Balance.heroWingShare).round())),
-    ];
+        pow(Balance.heroUpgradeCostGrowth, level % Balance.heroLevelsPerOrb);
+    return [Cost.orbs(orb, amount.round())];
   }
 
   /// Returns whether the player could afford it.

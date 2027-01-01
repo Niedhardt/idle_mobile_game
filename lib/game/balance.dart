@@ -120,14 +120,14 @@ abstract final class Balance {
   /// stronger colours more than weaker ones. Wing orbs take twice as long as
   /// gel orbs of the same colour.
   static const Map<GameMaterial, OrbStats> orbs = {
-    GameMaterial.greenGel: OrbStats(materials: 20, seconds: 300),
-    GameMaterial.blueGel: OrbStats(materials: 30, seconds: 600),
-    GameMaterial.redGel: OrbStats(materials: 40, seconds: 1200),
-    GameMaterial.purpleGel: OrbStats(materials: 50, seconds: 2400),
-    GameMaterial.greenWing: OrbStats(materials: 60, seconds: 600),
-    GameMaterial.blueWing: OrbStats(materials: 70, seconds: 1200),
-    GameMaterial.redWing: OrbStats(materials: 80, seconds: 2400),
-    GameMaterial.purpleWing: OrbStats(materials: 90, seconds: 4800),
+    GameMaterial.greenGel: OrbStats(materials: 20, seconds: 150),
+    GameMaterial.blueGel: OrbStats(materials: 30, seconds: 300),
+    GameMaterial.redGel: OrbStats(materials: 40, seconds: 600),
+    GameMaterial.purpleGel: OrbStats(materials: 50, seconds: 1200),
+    GameMaterial.greenWing: OrbStats(materials: 60, seconds: 300),
+    GameMaterial.blueWing: OrbStats(materials: 70, seconds: 600),
+    GameMaterial.redWing: OrbStats(materials: 80, seconds: 1200),
+    GameMaterial.purpleWing: OrbStats(materials: 90, seconds: 2400),
   };
 
   /// How much each level of the upgrade for fewer materials takes off, as a
@@ -143,7 +143,7 @@ abstract final class Balance {
 
   /// The price of each level of the transmutationist's upgrades. The number of
   /// prices is the highest level. The first levels cost materials, later ones
-  /// orbs. From blue on, prices also take a few wing orbs one colour weaker.
+  /// orbs, moving along the orbs in the order they unlock.
   static const Map<TransmuteUpgrade, List<Price>> transmuteUpgrades = {
     TransmuteUpgrade.transmutingSpeed: [
       [Cost.material(GameMaterial.greenGel, 100)],
@@ -152,95 +152,61 @@ abstract final class Balance {
       [Cost.orbs(GameMaterial.greenGel, 10)],
       [Cost.orbs(GameMaterial.greenGel, 20)],
       [Cost.orbs(GameMaterial.greenGel, 35)],
-      [
-        Cost.orbs(GameMaterial.blueGel, 10),
-        Cost.orbs(GameMaterial.greenWing, 2),
-      ],
-      [
-        Cost.orbs(GameMaterial.blueGel, 20),
-        Cost.orbs(GameMaterial.greenWing, 4),
-      ],
-      [
-        Cost.orbs(GameMaterial.blueGel, 35),
-        Cost.orbs(GameMaterial.greenWing, 7),
-      ],
-      [
-        Cost.orbs(GameMaterial.blueGel, 50),
-        Cost.orbs(GameMaterial.greenWing, 10),
-      ],
-      [Cost.orbs(GameMaterial.redGel, 10), Cost.orbs(GameMaterial.blueWing, 2)],
-      [Cost.orbs(GameMaterial.redGel, 15), Cost.orbs(GameMaterial.blueWing, 3)],
-      [Cost.orbs(GameMaterial.redGel, 25), Cost.orbs(GameMaterial.blueWing, 5)],
-      [Cost.orbs(GameMaterial.redGel, 35), Cost.orbs(GameMaterial.blueWing, 7)],
-      [Cost.orbs(GameMaterial.redGel, 45), Cost.orbs(GameMaterial.blueWing, 9)],
-      [
-        Cost.orbs(GameMaterial.purpleGel, 10),
-        Cost.orbs(GameMaterial.redWing, 2),
-      ],
-      [
-        Cost.orbs(GameMaterial.purpleGel, 15),
-        Cost.orbs(GameMaterial.redWing, 3),
-      ],
-      [
-        Cost.orbs(GameMaterial.purpleGel, 25),
-        Cost.orbs(GameMaterial.redWing, 5),
-      ],
-      [
-        Cost.orbs(GameMaterial.purpleGel, 35),
-        Cost.orbs(GameMaterial.redWing, 7),
-      ],
-      [
-        Cost.orbs(GameMaterial.purpleGel, 45),
-        Cost.orbs(GameMaterial.redWing, 9),
-      ],
+      [Cost.orbs(GameMaterial.blueGel, 10)],
+      [Cost.orbs(GameMaterial.blueGel, 20)],
+      [Cost.orbs(GameMaterial.blueGel, 35)],
+      [Cost.orbs(GameMaterial.blueGel, 50)],
+      [Cost.orbs(GameMaterial.redGel, 10)],
+      [Cost.orbs(GameMaterial.redGel, 15)],
+      [Cost.orbs(GameMaterial.redGel, 25)],
+      [Cost.orbs(GameMaterial.redGel, 35)],
+      [Cost.orbs(GameMaterial.redGel, 45)],
+      [Cost.orbs(GameMaterial.purpleGel, 10)],
+      [Cost.orbs(GameMaterial.purpleGel, 15)],
+      [Cost.orbs(GameMaterial.purpleGel, 25)],
+      [Cost.orbs(GameMaterial.purpleGel, 35)],
+      [Cost.orbs(GameMaterial.purpleGel, 45)],
+      [Cost.orbs(GameMaterial.greenWing, 10)],
+      [Cost.orbs(GameMaterial.greenWing, 20)],
+      [Cost.orbs(GameMaterial.greenWing, 30)],
+      [Cost.orbs(GameMaterial.blueWing, 10)],
+      [Cost.orbs(GameMaterial.blueWing, 20)],
+      [Cost.orbs(GameMaterial.blueWing, 30)],
+      [Cost.orbs(GameMaterial.redWing, 10)],
+      [Cost.orbs(GameMaterial.redWing, 20)],
+      [Cost.orbs(GameMaterial.redWing, 30)],
+      [Cost.orbs(GameMaterial.purpleWing, 10)],
+      [Cost.orbs(GameMaterial.purpleWing, 20)],
+      [Cost.orbs(GameMaterial.purpleWing, 30)],
     ],
-    // Each level unlocks the next colour of orb: blue, red, then purple.
-    TransmuteUpgrade.nextColour: [
+    // Each level unlocks the next orb, paid with orbs of the one before:
+    // blue, red and purple gel, then green, blue, red and purple wing.
+    TransmuteUpgrade.nextOrb: [
       [Cost.orbs(GameMaterial.greenGel, 25)],
-      [
-        Cost.orbs(GameMaterial.blueGel, 40),
-        Cost.orbs(GameMaterial.greenWing, 8),
-      ],
-      [
-        Cost.orbs(GameMaterial.redGel, 60),
-        Cost.orbs(GameMaterial.blueWing, 12),
-      ],
+      [Cost.orbs(GameMaterial.blueGel, 40)],
+      [Cost.orbs(GameMaterial.redGel, 60)],
+      [Cost.orbs(GameMaterial.purpleGel, 80)],
+      [Cost.orbs(GameMaterial.greenWing, 100)],
+      [Cost.orbs(GameMaterial.blueWing, 120)],
+      [Cost.orbs(GameMaterial.redWing, 140)],
     ],
     TransmuteUpgrade.circles: [
-      [
-        Cost.orbs(GameMaterial.blueGel, 50),
-        Cost.orbs(GameMaterial.greenWing, 10),
-      ],
-      [
-        Cost.orbs(GameMaterial.redGel, 80),
-        Cost.orbs(GameMaterial.blueWing, 16),
-      ],
-      [
-        Cost.orbs(GameMaterial.purpleGel, 120),
-        Cost.orbs(GameMaterial.redWing, 24),
-      ],
+      [Cost.orbs(GameMaterial.blueGel, 50)],
+      [Cost.orbs(GameMaterial.redGel, 80)],
+      [Cost.orbs(GameMaterial.purpleGel, 120)],
+      [Cost.orbs(GameMaterial.greenWing, 60)],
+      [Cost.orbs(GameMaterial.redWing, 80)],
     ],
+    // One level for each orb.
     TransmuteUpgrade.fewerMaterials: [
       [Cost.orbs(GameMaterial.greenGel, 15)],
-      [Cost.orbs(GameMaterial.greenGel, 30)],
-      [
-        Cost.orbs(GameMaterial.blueGel, 15),
-        Cost.orbs(GameMaterial.greenWing, 3),
-      ],
-      [
-        Cost.orbs(GameMaterial.blueGel, 30),
-        Cost.orbs(GameMaterial.greenWing, 6),
-      ],
-      [Cost.orbs(GameMaterial.redGel, 15), Cost.orbs(GameMaterial.blueWing, 3)],
-      [Cost.orbs(GameMaterial.redGel, 30), Cost.orbs(GameMaterial.blueWing, 6)],
-      [
-        Cost.orbs(GameMaterial.purpleGel, 15),
-        Cost.orbs(GameMaterial.redWing, 3),
-      ],
-      [
-        Cost.orbs(GameMaterial.purpleGel, 30),
-        Cost.orbs(GameMaterial.redWing, 6),
-      ],
+      [Cost.orbs(GameMaterial.blueGel, 15)],
+      [Cost.orbs(GameMaterial.redGel, 15)],
+      [Cost.orbs(GameMaterial.purpleGel, 15)],
+      [Cost.orbs(GameMaterial.greenWing, 15)],
+      [Cost.orbs(GameMaterial.blueWing, 15)],
+      [Cost.orbs(GameMaterial.redWing, 15)],
+      [Cost.orbs(GameMaterial.purpleWing, 15)],
     ],
   };
 
@@ -263,10 +229,9 @@ abstract final class Balance {
     HeroUpgrade.fingerSize: 3,
   };
 
-  /// The gel orbs the first level costs. Each level costs
-  /// [heroUpgradeCostGrowth] times more, and every [heroLevelsPerColour]
-  /// levels the price moves to the next colour and starts over. From blue on,
-  /// it also takes [heroWingShare] as many wing orbs one colour weaker.
+  /// The orbs the first level costs. Each level costs [heroUpgradeCostGrowth]
+  /// times more, and every [heroLevelsPerOrb] levels the price moves to the
+  /// next orb, in the order they unlock, and starts over.
   static const Map<HeroUpgrade, int> heroUpgradeCosts = {
     HeroUpgrade.damage: 3,
     HeroUpgrade.health: 3,
@@ -276,8 +241,7 @@ abstract final class Balance {
     HeroUpgrade.fingerSize: 4,
   };
   static const double heroUpgradeCostGrowth = 1.2;
-  static const int heroLevelsPerColour = 10;
-  static const double heroWingShare = 0.2;
+  static const int heroLevelsPerOrb = 10;
 
   // Gold.
 

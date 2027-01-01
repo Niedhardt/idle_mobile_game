@@ -31,7 +31,10 @@ void main() {
   test('each material makes orbs of its own, such as green wing orbs', () {
     final wing = Balance.orbs[GameMaterial.greenWing]!;
     final transmuter =
-        Transmuter(materials: {for (final m in GameMaterial.values) m: 0})
+        Transmuter(
+            materials: {for (final m in GameMaterial.values) m: 0},
+            unlockedOrbs: GameMaterial.values.length,
+          )
           ..materials[GameMaterial.greenWing] = wing.materials
           ..select(GameMaterial.greenWing)
           ..update(wing.seconds);
@@ -100,14 +103,14 @@ void main() {
     );
   });
 
-  test('only green orbs are unlocked at first', () {
+  test('only green gel orbs are unlocked at first', () {
     final transmuter = transmuterWith(100)
       ..materials[GameMaterial.blueGel] = 100;
     transmuter.select(GameMaterial.blueGel);
     expect(transmuter.selected, isNull);
     expect(transmuter.materials[GameMaterial.blueGel], 100);
     transmuter.select(GameMaterial.greenWing);
-    expect(transmuter.selected, GameMaterial.greenWing);
+    expect(transmuter.selected, isNull);
   });
 
   test(

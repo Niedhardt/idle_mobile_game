@@ -9,8 +9,8 @@ its own, gel from slimes and wings from bats, in four colours. Every kill gives 
 At player level 5 the transmutationist unlocks: a robed cat who transmutes
 each material into orbs of its own, such as green gel into green gel orbs, in
 glowing circles, one after another, even while the player is in the battle.
-Materials and orbs pay for transmutationist upgrades (faster transmuting, the
-next colour, more circles, fewer materials per orb) and hero upgrades (damage, health, gold, materials and the finger).
+Materials and orbs pay for transmutationist upgrades (faster transmuting,
+the next orb, more circles, fewer materials per orb) and hero upgrades (damage, health, gold, materials and the finger).
 The game saves itself on the device, and keeps playing at half speed while it
 is closed, for up to 24 hours. With Auto off, the hero stays on the chosen
 stage while the game is closed, so the player can farm one material. Tapping

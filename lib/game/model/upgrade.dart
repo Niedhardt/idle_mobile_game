@@ -6,7 +6,7 @@ enum Upgrade { damage, attackSpeed, health, targets, maxEnemies }
 
 /// Upgrades to the transmutationist, paid with materials at first and orbs
 /// later.
-enum TransmuteUpgrade { transmutingSpeed, nextColour, circles, fewerMaterials }
+enum TransmuteUpgrade { transmutingSpeed, nextOrb, circles, fewerMaterials }
 
 /// Upgrades to the hero, paid with orbs.
 enum HeroUpgrade { damage, health, gold, materials, fingerDamage, fingerSize }

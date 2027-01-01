@@ -486,16 +486,9 @@ Widget _priceStart(Price price) => Row(
   ],
 );
 
-const Map<SlimeColor, String> colourNames = {
-  SlimeColor.green: 'Green',
-  SlimeColor.blue: 'Blue',
-  SlimeColor.red: 'Red',
-  SlimeColor.purple: 'Purple',
-};
-
 const Map<TransmuteUpgrade, String> transmuteUpgradeNames = {
   TransmuteUpgrade.transmutingSpeed: 'Transmuting speed',
-  TransmuteUpgrade.nextColour: 'Next colour',
+  TransmuteUpgrade.nextOrb: 'Next orb',
   TransmuteUpgrade.circles: 'Circles',
   TransmuteUpgrade.fewerMaterials: 'Fewer materials',
 };
@@ -513,8 +506,8 @@ String formatTransmuteValue(TransmuteUpgrade upgrade, int level) =>
     switch (upgrade) {
       TransmuteUpgrade.transmutingSpeed =>
         'x${Progress.transmutingSpeedAt(level).toStringAsFixed(1)}',
-      // The newest colour of orb that can be made.
-      TransmuteUpgrade.nextColour => colourNames[SlimeColor.values[level]]!,
+      // The newest orb that can be made.
+      TransmuteUpgrade.nextOrb => orbName(GameMaterial.values[level]),
       TransmuteUpgrade.circles => '${Balance.startingCircles + level}',
       TransmuteUpgrade.fewerMaterials =>
         '-${(level * Balance.fewerMaterialsStep * 100).round()}%',

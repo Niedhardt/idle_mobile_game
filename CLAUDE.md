@@ -34,6 +34,8 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
   - `components/`: how things are drawn. Pixel art is text in `pixel_art.dart`.
   - `model/transmuter.dart` and `ui/transmutationist_view.dart`: the
     transmutationist, which turns each material into orbs of that material.
+    Orbs unlock in the order of `GameMaterial`, and prices follow that order,
+    so a new kind of monster adds its materials at the end.
     It was the blacksmith, with smelting, furnaces and bars, before save
     versions 8 and 9; old saves still load. Prices are a `Price`: one or more
     `Cost`s paid together. The blacksmith button is locked until it is

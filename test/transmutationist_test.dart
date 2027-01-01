@@ -182,7 +182,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tapKey(tester, 'buy-transmute-transmutingSpeed');
     expect(progress.transmuteLevelOf(TransmuteUpgrade.transmutingSpeed), 1);
-    await tapKey(tester, 'buy-transmute-nextColour');
+    await tapKey(tester, 'buy-transmute-nextOrb');
     expect(progress.transmuter.isUnlocked(GameMaterial.blueGel), isTrue);
 
     // Blue orbs can now be made.

@@ -3,6 +3,10 @@ import 'slime_color.dart';
 
 /// What monsters drop for the transmutationist. Each kind of monster drops its
 /// own material: gel from slimes and wings from bats.
+///
+/// The order matters: it is the order in which orbs unlock and in which
+/// prices move, from green gel to purple gel and then green to purple wing.
+/// A new kind of monster adds its materials at the end.
 enum GameMaterial {
   greenGel(MonsterKind.slime, SlimeColor.green),
   blueGel(MonsterKind.slime, SlimeColor.blue),

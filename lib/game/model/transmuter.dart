@@ -12,7 +12,7 @@ class Transmuter {
   Transmuter({
     required this.materials,
     int circles = Balance.startingCircles,
-    this.unlockedColours = 1,
+    this.unlockedOrbs = 1,
   }) : _circles = List.filled(circles, null, growable: true);
 
   /// Reads a save. [materials] is where the materials are taken from.
@@ -20,12 +20,12 @@ class Transmuter {
     Map<String, dynamic> json, {
     required Map<GameMaterial, int> materials,
     int circles = Balance.startingCircles,
-    int unlockedColours = 1,
+    int unlockedOrbs = 1,
   }) {
     final transmuter = Transmuter(
       materials: materials,
       circles: circles,
-      unlockedColours: unlockedColours,
+      unlockedOrbs: unlockedOrbs,
     );
     int read(Object? value) => value is int ? max(0, value) : 0;
     final orbs = json['orbs'];
@@ -86,8 +86,9 @@ class Transmuter {
   /// The time is counted in orb seconds, which pass faster with [speed].
   final List<double?> _circles;
 
-  /// How many colours of orb can be made, starting with green.
-  int unlockedColours;
+  /// How many orbs can be made, in the order of [GameMaterial], starting
+  /// with green gel.
+  int unlockedOrbs;
 
   /// How many times faster than at the start the circles transmute.
   double speed = 1;
@@ -120,7 +121,7 @@ class Transmuter {
     _fill();
   }
 
-  bool isUnlocked(GameMaterial orb) => orb.color.index < unlockedColours;
+  bool isUnlocked(GameMaterial orb) => orb.index < unlockedOrbs;
 
   /// How much material one orb of [orb] takes now. Never less than 1.
   int materialsFor(GameMaterial orb) =>

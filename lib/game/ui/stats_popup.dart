@@ -125,7 +125,7 @@ List<(String, List<Stat>)> statsOf(IdleGame game) {
             formatMultiplier(progress.transmuter.speed),
           ),
           stat('circles', 'Circles', '${progress.circleCount}'),
-          stat('colours', 'Orb colours', '${progress.unlockedColours}'),
+          stat('orbs', 'Orbs unlocked', '${progress.unlockedOrbs}'),
         ],
       ),
     (

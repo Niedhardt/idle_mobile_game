@@ -38,7 +38,7 @@ void main() {
     })!;
     expect(save.level, 3);
     expect(save.progress.materials[GameMaterial.greenGel], 4);
-    expect(save.toJson()['version'], 9);
+    expect(save.toJson()['version'], 10);
   });
 
   test('the store keeps a save on the device', () async {
