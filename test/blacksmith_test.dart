@@ -6,6 +6,7 @@ import 'package:idle_mobile_game/game/components/pixel_art.dart';
 import 'package:idle_mobile_game/game/idle_game.dart';
 import 'package:idle_mobile_game/game/model/player_level.dart';
 import 'package:idle_mobile_game/game/model/slime_color.dart';
+import 'package:idle_mobile_game/game/model/upgrade.dart';
 import 'package:idle_mobile_game/game/ui/blacksmith_view.dart';
 import 'package:idle_mobile_game/game/ui/popup.dart';
 import 'package:idle_mobile_game/game/ui/resources_popup.dart';
@@ -103,6 +104,53 @@ void main() {
     expect(find.text('Hero upgrades'), findsOneWidget);
     await tapKey(tester, 'tab-smelting');
     expect(find.byKey(const ValueKey('smelt-green')), findsOneWidget);
+  });
+
+  testWidgets('blacksmith upgrades are bought with gel and bars', (
+    tester,
+  ) async {
+    final game = await openBlacksmith(tester);
+    final progress = game.progress;
+    await tapKey(tester, 'tab-blacksmith');
+
+    // A disabled button does nothing.
+    await tapKey(tester, 'buy-blacksmith-smeltingSpeed');
+    expect(progress.blacksmithLevelOf(BlacksmithUpgrade.smeltingSpeed), 0);
+
+    progress.gels[SlimeColor.green] = 1000;
+    progress.smelter.bars[SlimeColor.green] = 100;
+    await tester.pump(const Duration(milliseconds: 100));
+    await tapKey(tester, 'buy-blacksmith-smeltingSpeed');
+    expect(progress.blacksmithLevelOf(BlacksmithUpgrade.smeltingSpeed), 1);
+    await tapKey(tester, 'buy-blacksmith-nextBar');
+    expect(progress.smelter.isUnlocked(SlimeColor.blue), isTrue);
+
+    // Blue bars can now be smelted.
+    await tapKey(tester, 'tab-smelting');
+    progress.gels[SlimeColor.blue] = 100;
+    await tapKey(tester, 'smelt-blue');
+    expect(progress.smelter.selected, SlimeColor.blue);
+  });
+
+  testWidgets('hero upgrades make the battle stronger', (tester) async {
+    final game = await openBlacksmith(tester);
+    await tapKey(tester, 'tab-hero');
+    game.progress.smelter.bars[SlimeColor.green] = 100;
+    await tester.pump(const Duration(milliseconds: 100));
+    final damage = game.battle.damage;
+    final health = game.battle.maxHealth;
+
+    await tapKey(tester, 'buy-hero-damage');
+    await tapKey(tester, 'buy-hero-health');
+    await tapKey(tester, 'buy-hero-fingerDamage');
+    expect(game.battle.damage, closeTo(damage * 1.1, 1e-9));
+    expect(game.battle.maxHealth, closeTo(health * 1.1, 1e-9));
+    expect(
+      game.battle.fingerShare,
+      Balance.fingerDamageShare +
+          Balance.heroUpgradeSteps[HeroUpgrade.fingerDamage]!,
+    );
+    expect(game.progress.smelter.bars[SlimeColor.green], lessThan(100));
   });
 
   testWidgets('the battle resources popup has no bars', (tester) async {

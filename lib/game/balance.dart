@@ -91,6 +91,66 @@ abstract final class Balance {
   /// How many seconds one tap on the furnace takes off the bars.
   static const double smeltTapSeconds = 0.5;
 
+  /// The price of each level of the blacksmith's upgrades. The number of
+  /// prices is the highest level. The first levels cost gel, later ones bars.
+  static const Map<BlacksmithUpgrade, List<Cost>> blacksmithUpgrades = {
+    BlacksmithUpgrade.smeltingSpeed: [
+      Cost.gel(SlimeColor.green, 15),
+      Cost.gel(SlimeColor.green, 25),
+      Cost.gel(SlimeColor.green, 40),
+      Cost.bars(SlimeColor.green, 2),
+      Cost.bars(SlimeColor.green, 4),
+      Cost.bars(SlimeColor.blue, 3),
+      Cost.bars(SlimeColor.blue, 6),
+      Cost.bars(SlimeColor.red, 4),
+      Cost.bars(SlimeColor.red, 8),
+      Cost.bars(SlimeColor.purple, 5),
+    ],
+    // Each level unlocks the next colour of bar: blue, red, then purple.
+    BlacksmithUpgrade.nextBar: [
+      Cost.bars(SlimeColor.green, 3),
+      Cost.bars(SlimeColor.blue, 5),
+      Cost.bars(SlimeColor.red, 8),
+    ],
+    BlacksmithUpgrade.furnaces: [
+      Cost.gel(SlimeColor.blue, 60),
+      Cost.bars(SlimeColor.blue, 6),
+      Cost.bars(SlimeColor.red, 6),
+    ],
+  };
+
+  /// How much faster each level of smelting speed makes the furnaces, as a
+  /// share of the starting speed.
+  static const double smeltingSpeedStep = 0.2;
+
+  // Hero upgrades, paid with bars.
+
+  /// What one level adds. Damage, health, gold and gel are shares: 0.1 is
+  /// 10 % more. Finger damage is a share of the character's damage, and
+  /// finger size is added to the finger's reach.
+  static const Map<HeroUpgrade, double> heroUpgradeSteps = {
+    HeroUpgrade.damage: 0.1,
+    HeroUpgrade.health: 0.1,
+    HeroUpgrade.gold: 0.1,
+    HeroUpgrade.gel: 0.1,
+    HeroUpgrade.fingerDamage: 0.05,
+    HeroUpgrade.fingerSize: 6,
+  };
+
+  /// The bars the first level costs. Each level costs [heroUpgradeCostGrowth]
+  /// times more, and every [heroLevelsPerColour] levels the price moves to
+  /// the next colour of bar and starts over.
+  static const Map<HeroUpgrade, int> heroUpgradeCosts = {
+    HeroUpgrade.damage: 1,
+    HeroUpgrade.health: 1,
+    HeroUpgrade.gold: 2,
+    HeroUpgrade.gel: 2,
+    HeroUpgrade.fingerDamage: 1,
+    HeroUpgrade.fingerSize: 2,
+  };
+  static const double heroUpgradeCostGrowth = 1.5;
+  static const int heroLevelsPerColour = 5;
+
   // Gold.
 
   /// The chance that an enemy drops gold.

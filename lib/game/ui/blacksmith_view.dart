@@ -8,8 +8,10 @@ import '../components/pixel_art.dart';
 import '../components/slime_component.dart';
 import '../format.dart';
 import '../idle_game.dart';
+import '../model/progress.dart';
 import '../model/slime_color.dart';
 import '../model/smelter.dart';
+import '../model/upgrade.dart';
 import 'popup.dart';
 import 'resources_popup.dart';
 
@@ -157,7 +159,7 @@ class _BlacksmithViewState extends State<BlacksmithView>
             child: CustomPaint(
               painter: _ScenePainter(
                 time: _time,
-                smelting: _smelter.isSmelting(0),
+                smelting: _soonestFurnace != null,
                 sinceTap: _sinceTap,
                 rising: _rising,
               ),
@@ -185,20 +187,81 @@ class _BlacksmithViewState extends State<BlacksmithView>
           for (final color in SlimeColor.values) _barRow(color),
         ],
       ),
-      BlacksmithTab.blacksmithUpgrades => const _Soon('Blacksmith upgrades'),
-      BlacksmithTab.heroUpgrades => const _Soon('Hero upgrades'),
+      BlacksmithTab.blacksmithUpgrades => ListView(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        children: [
+          const _Heading('Blacksmith upgrades'),
+          for (final upgrade in BlacksmithUpgrade.values)
+            _blacksmithRow(upgrade),
+        ],
+      ),
+      BlacksmithTab.heroUpgrades => ListView(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+        children: [
+          const _Heading('Hero upgrades'),
+          for (final upgrade in HeroUpgrade.values) _heroRow(upgrade),
+        ],
+      ),
     };
+  }
+
+  Widget _blacksmithRow(BlacksmithUpgrade upgrade) {
+    final progress = widget.game.progress;
+    final level = progress.blacksmithLevelOf(upgrade);
+    final cost = progress.blacksmithCostOf(upgrade);
+    return _UpgradeRow(
+      buttonKey: 'buy-blacksmith-${upgrade.name}',
+      name: blacksmithUpgradeNames[upgrade]!,
+      level: level,
+      now: formatBlacksmithValue(upgrade, level),
+      next: cost == null ? null : formatBlacksmithValue(upgrade, level + 1),
+      cost: cost,
+      canPay: cost != null && progress.canPay(cost),
+      onBuy: () => setState(() => progress.buyBlacksmith(upgrade)),
+    );
+  }
+
+  Widget _heroRow(HeroUpgrade upgrade) {
+    final progress = widget.game.progress;
+    final level = progress.heroLevelOf(upgrade);
+    final cost = progress.heroCostOf(upgrade);
+    String value(int level) =>
+        formatHeroValue(upgrade, Progress.heroValueAt(upgrade, level));
+    return _UpgradeRow(
+      buttonKey: 'buy-hero-${upgrade.name}',
+      name: heroUpgradeNames[upgrade]!,
+      level: level,
+      now: value(level),
+      next: cost == null ? null : value(level + 1),
+      cost: cost,
+      canPay: cost != null && progress.canPay(cost),
+      onBuy: () => setState(() => widget.game.buyHero(upgrade)),
+    );
+  }
+
+  /// The furnace whose bar is done first, or null when none is smelting.
+  int? get _soonestFurnace {
+    int? soonest;
+    for (var i = 0; i < _smelter.furnaceCount; i++) {
+      if (_smelter.isSmelting(i) &&
+          (soonest == null ||
+              _smelter.secondsLeft(i)! < _smelter.secondsLeft(soonest)!)) {
+        soonest = i;
+      }
+    }
+    return soonest;
   }
 
   Widget _furnaceStatus() {
     final color = _smelter.selected;
+    final soonest = _soonestFurnace;
     final String status;
     if (color == null) {
       status = 'Pick a bar to smelt';
-    } else if (_smelter.isSmelting(0)) {
+    } else if (soonest != null) {
       status =
           '${barNames[color]}  ·  '
-          '${formatTime(_smelter.secondsLeft(0)!)} left';
+          '${formatTime(_smelter.secondsLeft(soonest)!)} left';
     } else {
       status =
           'Waiting for ${gelNames[color]!.toLowerCase()}  ·  '
@@ -214,19 +277,21 @@ class _BlacksmithViewState extends State<BlacksmithView>
             status,
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 4),
-          Container(
-            height: 12,
-            decoration: BoxDecoration(
-              color: const Color(0xFF9A8878),
-              border: Border.all(color: ink, width: 2),
+          // One bar for each furnace, thinner when there are several.
+          for (var i = 0; i < _smelter.furnaceCount; i++)
+            Container(
+              height: _smelter.furnaceCount == 1 ? 12 : 8,
+              margin: const EdgeInsets.only(top: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFF9A8878),
+                border: Border.all(color: ink, width: 2),
+              ),
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: _smelter.fractionOf(i).clamp(0, 1),
+                child: const ColoredBox(color: Color(0xFFF28A2E)),
+              ),
             ),
-            child: FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: _smelter.fractionOf(0).clamp(0, 1),
-              child: const ColoredBox(color: Color(0xFFF28A2E)),
-            ),
-          ),
         ],
       ),
     );
@@ -313,29 +378,119 @@ class _BlacksmithViewState extends State<BlacksmithView>
   }
 }
 
-/// A view that is not built yet.
-class _Soon extends StatelessWidget {
-  const _Soon(this.title);
+class _Heading extends StatelessWidget {
+  const _Heading(this.title);
 
   final String title;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 2),
+      child: FitText(
+        title,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+}
+
+/// An upgrade paid with gel or bars: its level, what it gives now and
+/// next, and a button showing the price.
+class _UpgradeRow extends StatelessWidget {
+  const _UpgradeRow({
+    required this.buttonKey,
+    required this.name,
+    required this.level,
+    required this.now,
+    required this.next,
+    required this.cost,
+    required this.canPay,
+    required this.onBuy,
+  });
+
+  final String buttonKey;
+  final String name;
+  final int level;
+  final String now;
+
+  /// Null at the highest level.
+  final String? next;
+  final Cost? cost;
+  final bool canPay;
+  final VoidCallback onBuy;
+
+  @override
+  Widget build(BuildContext context) {
+    final cost = this.cost;
+    return PopupRow(
+      child: Row(
         children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FitText(
+                  '$name  ·  Lv $level',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 2),
+                FitText(
+                  next == null ? now : '$now  »  $next',
+                  style: const TextStyle(color: softInk),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 6),
-          const Text('Coming soon', style: TextStyle(color: softInk)),
+          const SizedBox(width: 6),
+          PixelButton(
+            key: ValueKey(buttonKey),
+            label: cost == null ? 'Max' : formatAmount(cost.amount),
+            icon: cost == null
+                ? null
+                : PixelArtIcon(
+                    cost.resource == Resource.gel ? gelArt : barArt,
+                    SlimeComponent.paletteFor(cost.color),
+                    pixel: 2,
+                  ),
+            width: 84,
+            onTap: canPay ? onBuy : null,
+          ),
         ],
       ),
     );
   }
 }
+
+const Map<BlacksmithUpgrade, String> blacksmithUpgradeNames = {
+  BlacksmithUpgrade.smeltingSpeed: 'Smelting speed',
+  BlacksmithUpgrade.nextBar: 'Next bar',
+  BlacksmithUpgrade.furnaces: 'Furnaces',
+};
+
+const Map<HeroUpgrade, String> heroUpgradeNames = {
+  HeroUpgrade.damage: 'Damage',
+  HeroUpgrade.health: 'Health',
+  HeroUpgrade.gold: 'More gold',
+  HeroUpgrade.gel: 'More gel',
+  HeroUpgrade.fingerDamage: 'Finger damage',
+  HeroUpgrade.fingerSize: 'Finger size',
+};
+
+String formatBlacksmithValue(BlacksmithUpgrade upgrade, int level) =>
+    switch (upgrade) {
+      BlacksmithUpgrade.smeltingSpeed =>
+        'x${Progress.smeltingSpeedAt(level).toStringAsFixed(1)}',
+      // The newest colour of bar that can be smelted.
+      BlacksmithUpgrade.nextBar => barNames[SlimeColor.values[level]]!,
+      BlacksmithUpgrade.furnaces => '${Balance.startingFurnaces + level}',
+    };
+
+String formatHeroValue(HeroUpgrade upgrade, double value) => switch (upgrade) {
+  HeroUpgrade.fingerDamage => '${(value * 100).round()}%',
+  HeroUpgrade.fingerSize => formatAmount(value),
+  _ => '+${((value - 1) * 100).round()}%',
+};
 
 class _Rising {
   _Rising(this.text, this.color);

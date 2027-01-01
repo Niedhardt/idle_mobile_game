@@ -38,7 +38,7 @@ void main() {
     })!;
     expect(save.level, 3);
     expect(save.progress.gels[SlimeColor.green], 4);
-    expect(save.toJson()['version'], 3);
+    expect(save.toJson()['version'], 4);
   });
 
   test('the store keeps a save on the device', () async {

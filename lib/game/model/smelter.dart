@@ -7,14 +7,24 @@ import 'slime_color.dart';
 /// one bar after another, while there is gel. They keep going while the
 /// player is in the battle.
 class Smelter {
-  Smelter({required this.gels});
+  Smelter({
+    required this.gels,
+    int furnaces = Balance.startingFurnaces,
+    this.unlockedBars = 1,
+  }) : _furnaces = List.filled(furnaces, null, growable: true);
 
   /// Reads a save. [gels] is where the gel is taken from.
   factory Smelter.fromJson(
     Map<String, dynamic> json, {
     required Map<SlimeColor, int> gels,
+    int furnaces = Balance.startingFurnaces,
+    int unlockedBars = 1,
   }) {
-    final smelter = Smelter(gels: gels);
+    final smelter = Smelter(
+      gels: gels,
+      furnaces: furnaces,
+      unlockedBars: unlockedBars,
+    );
     final bars = json['bars'];
     for (final color in SlimeColor.values) {
       final count = bars is Map ? bars[color.name] : null;
@@ -24,10 +34,10 @@ class Smelter {
     smelter._selected = SlimeColor.values
         .where((c) => c.name == selected && smelter.isUnlocked(c))
         .firstOrNull;
-    final furnaces = json['furnaces'];
-    if (furnaces is List && smelter._selected != null) {
+    final saved = json['furnaces'];
+    if (saved is List && smelter._selected != null) {
       final time = Balance.bars[smelter._selected]!.seconds;
-      for (final (i, elapsed) in furnaces.indexed) {
+      for (final (i, elapsed) in saved.indexed) {
         // A furnace with a number has a bar in it, and its gel is paid.
         if (i < smelter._furnaces.length && elapsed is num) {
           smelter._furnaces[i] = elapsed.toDouble().clamp(0, time);
@@ -47,7 +57,14 @@ class Smelter {
 
   /// Seconds each furnace has smelted its current bar, or null when it is
   /// empty.
-  final List<double?> _furnaces = List.filled(Balance.startingFurnaces, null);
+  /// The time is counted in bar seconds, which pass faster with [speed].
+  final List<double?> _furnaces;
+
+  /// How many colours of bar can be smelted, starting with green.
+  int unlockedBars;
+
+  /// How many times faster than at the start the furnaces smelt.
+  double speed = 1;
 
   SlimeColor? _selected;
 
@@ -65,8 +82,15 @@ class Smelter {
 
   int get furnaceCount => _furnaces.length;
 
-  /// Only green bars for now. An upgrade will unlock the next colours.
-  bool isUnlocked(SlimeColor color) => color == SlimeColor.green;
+  /// Adds empty furnaces. Furnaces are never taken away.
+  set furnaceCount(int count) {
+    while (_furnaces.length < count) {
+      _furnaces.add(null);
+    }
+    _fill();
+  }
+
+  bool isUnlocked(SlimeColor color) => color.index < unlockedBars;
 
   /// Whether furnace [i] has a bar in it.
   bool isSmelting(int i) => _furnaces[i] != null;
@@ -80,7 +104,9 @@ class Smelter {
   /// Seconds until furnace [i]'s bar is done, or null when it is empty.
   double? secondsLeft(int i) {
     final elapsed = _furnaces[i];
-    return elapsed == null ? null : Balance.bars[_selected]!.seconds - elapsed;
+    return elapsed == null
+        ? null
+        : (Balance.bars[_selected]!.seconds - elapsed) / speed;
   }
 
   /// Whether there is enough gel for another bar of [color].
@@ -114,7 +140,7 @@ class Smelter {
     final time = Balance.bars[color]!.seconds;
     _fill();
     for (var i = 0; i < _furnaces.length; i++) {
-      var left = dt;
+      var left = dt * speed;
       // A long update can finish several bars in a row.
       while (_furnaces[i] != null && left > 0) {
         final elapsed = _furnaces[i]!;

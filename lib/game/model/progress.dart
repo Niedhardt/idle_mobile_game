@@ -33,10 +33,29 @@ class Progress {
           : min(level, maxLevel);
     }
     progress.enemyCount = read(json['enemyCount']);
+    final blacksmith = json['blacksmith'];
+    for (final upgrade in BlacksmithUpgrade.values) {
+      final level = blacksmith is Map ? read(blacksmith[upgrade.name]) : 0;
+      progress._blacksmithLevels[upgrade] = min(
+        level,
+        Balance.blacksmithUpgrades[upgrade]!.length,
+      );
+    }
+    final hero = json['hero'];
+    for (final upgrade in HeroUpgrade.values) {
+      final level = hero is Map ? read(hero[upgrade.name]) : 0;
+      progress._heroLevels[upgrade] = min(level, heroMaxLevel);
+    }
     final smelter = json['smelter'];
     if (smelter is Map<String, dynamic>) {
-      progress.smelter = Smelter.fromJson(smelter, gels: progress.gels);
+      progress.smelter = Smelter.fromJson(
+        smelter,
+        gels: progress.gels,
+        furnaces: progress.furnaceCount,
+        unlockedBars: progress.unlockedBars,
+      );
     }
+    progress._applySmelter();
     return progress;
   }
 
@@ -55,6 +74,12 @@ class Progress {
   int kills = 0;
   int _enemyCount = 1;
   final Map<Upgrade, int> _levels = {};
+  final Map<BlacksmithUpgrade, int> _blacksmithLevels = {};
+  final Map<HeroUpgrade, int> _heroLevels = {};
+
+  /// Hero upgrades stop when the price has gone through every colour of bar.
+  static final int heroMaxLevel =
+      Balance.heroLevelsPerColour * SlimeColor.values.length;
 
   Map<String, dynamic> toJson() => {
     'gold': gold,
@@ -63,6 +88,10 @@ class Progress {
     'kills': kills,
     'enemyCount': enemyCount,
     'upgrades': {for (final u in Upgrade.values) u.name: levelOf(u)},
+    'blacksmith': {
+      for (final u in BlacksmithUpgrade.values) u.name: blacksmithLevelOf(u),
+    },
+    'hero': {for (final u in HeroUpgrade.values) u.name: heroLevelOf(u)},
     'smelter': smelter.toJson(),
   };
 
@@ -124,13 +153,120 @@ class Progress {
   int collectDrops(SlimeColor color, Random random) {
     final stats = Balance.slimes[color]!;
     kills++;
-    gels[color] = gels[color]! + stats.gel;
+    // More gel than a whole number gives the rest as a chance of one more.
+    final gel = stats.gel * heroValueOf(HeroUpgrade.gel);
+    var dropped = gel.floor();
+    if (gel > dropped && random.nextDouble() < gel - dropped) {
+      dropped++;
+    }
+    gels[color] = gels[color]! + dropped;
     experience += stats.experience;
     final dropsGold =
         kills <= Balance.guaranteedGoldKills ||
         random.nextDouble() < Balance.goldChance;
-    final dropped = dropsGold ? stats.gold : 0;
-    gold += dropped;
-    return dropped;
+    final droppedGold = dropsGold
+        ? (stats.gold * heroValueOf(HeroUpgrade.gold)).round()
+        : 0;
+    gold += droppedGold;
+    return droppedGold;
+  }
+
+  // The blacksmith's upgrades.
+
+  int blacksmithLevelOf(BlacksmithUpgrade upgrade) =>
+      _blacksmithLevels[upgrade] ?? 0;
+
+  /// The price of the next level, or null when there is none.
+  Cost? blacksmithCostOf(BlacksmithUpgrade upgrade) {
+    final costs = Balance.blacksmithUpgrades[upgrade]!;
+    final level = blacksmithLevelOf(upgrade);
+    return level < costs.length ? costs[level] : null;
+  }
+
+  /// Returns whether the player could afford it.
+  bool buyBlacksmith(BlacksmithUpgrade upgrade) {
+    final cost = blacksmithCostOf(upgrade);
+    if (cost == null || !canPay(cost)) {
+      return false;
+    }
+    _pay(cost);
+    _blacksmithLevels[upgrade] = blacksmithLevelOf(upgrade) + 1;
+    _applySmelter();
+    return true;
+  }
+
+  /// How many times faster than at the start the furnaces smelt.
+  static double smeltingSpeedAt(int level) =>
+      1 + Balance.smeltingSpeedStep * level;
+
+  int get furnaceCount =>
+      Balance.startingFurnaces + blacksmithLevelOf(BlacksmithUpgrade.furnaces);
+
+  /// How many colours of bar can be smelted, starting with green.
+  int get unlockedBars => 1 + blacksmithLevelOf(BlacksmithUpgrade.nextBar);
+
+  void _applySmelter() {
+    smelter
+      ..unlockedBars = unlockedBars
+      ..speed = smeltingSpeedAt(
+        blacksmithLevelOf(BlacksmithUpgrade.smeltingSpeed),
+      )
+      ..furnaceCount = furnaceCount;
+  }
+
+  // The hero's upgrades.
+
+  int heroLevelOf(HeroUpgrade upgrade) => _heroLevels[upgrade] ?? 0;
+
+  /// What [upgrade] gives at [level]: a multiplier for damage, health, gold
+  /// and gel, the finger's share of the damage, or the finger's reach.
+  static double heroValueAt(HeroUpgrade upgrade, int level) {
+    final added = Balance.heroUpgradeSteps[upgrade]! * level;
+    return switch (upgrade) {
+      HeroUpgrade.fingerDamage => Balance.fingerDamageShare + added,
+      HeroUpgrade.fingerSize => Balance.fingerRadius + added,
+      _ => 1 + added,
+    };
+  }
+
+  double heroValueOf(HeroUpgrade upgrade) =>
+      heroValueAt(upgrade, heroLevelOf(upgrade));
+
+  /// The price of the next level, or null when there is none.
+  Cost? heroCostOf(HeroUpgrade upgrade) {
+    final level = heroLevelOf(upgrade);
+    if (level >= heroMaxLevel) {
+      return null;
+    }
+    final color = SlimeColor.values[level ~/ Balance.heroLevelsPerColour];
+    final amount =
+        Balance.heroUpgradeCosts[upgrade]! *
+        pow(Balance.heroUpgradeCostGrowth, level % Balance.heroLevelsPerColour);
+    return Cost.bars(color, amount.round());
+  }
+
+  /// Returns whether the player could afford it.
+  bool buyHero(HeroUpgrade upgrade) {
+    final cost = heroCostOf(upgrade);
+    if (cost == null || !canPay(cost)) {
+      return false;
+    }
+    _pay(cost);
+    _heroLevels[upgrade] = heroLevelOf(upgrade) + 1;
+    return true;
+  }
+
+  // Paying with gel or bars.
+
+  int amountOf(Resource resource, SlimeColor color) => switch (resource) {
+    Resource.gel => gels[color]!,
+    Resource.bar => smelter.bars[color]!,
+  };
+
+  bool canPay(Cost cost) => amountOf(cost.resource, cost.color) >= cost.amount;
+
+  void _pay(Cost cost) {
+    final store = cost.resource == Resource.gel ? gels : smelter.bars;
+    store[cost.color] = store[cost.color]! - cost.amount;
   }
 }

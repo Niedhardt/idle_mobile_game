@@ -160,9 +160,13 @@ class PixelButton extends StatefulWidget {
     required this.width,
     required this.onTap,
     this.highlighted = false,
+    this.icon,
   });
 
   final String label;
+
+  /// Shown before the label, such as the resource of a price.
+  final Widget? icon;
   final double width;
   final VoidCallback? onTap;
 
@@ -207,14 +211,26 @@ class _PixelButtonState extends State<PixelButton> {
           border: Border.all(color: ink, width: 2),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: FitText(
-          widget.label,
-          alignment: Alignment.center,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: enabled || widget.highlighted
-                ? ink
-                : const Color(0xFF9A8878),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.icon != null) ...[
+                Opacity(opacity: enabled ? 1 : 0.5, child: widget.icon),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                widget.label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: enabled || widget.highlighted
+                      ? ink
+                      : const Color(0xFF9A8878),
+                ),
+              ),
+            ],
           ),
         ),
       ),
