@@ -22,8 +22,10 @@ mine upgrades (more miners, digging speed, the next depth, rich veins) and
 hero upgrades (attack speed, critical hits and regeneration). Rich veins appear
 while the player watches the mine and break with a few taps. Now and then an
 event happens, such as a lost kitten or a friendly mole: a banner tells the
-player wherever they are, and a small game in the mine gives the reward. The blacksmith comes later, and
-will make bars from ore and orbs.
+player wherever they are, and a small game in the mine gives the reward. The
+blacksmith, by the mine's entrance, smelts bars from ore and orbs in forges.
+Bars pay for faster smelting, more forges, pickaxes, a sword and armour, and
+the lanterns the miners need to reach each new ore.
 
 ## Running it
 

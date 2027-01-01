@@ -291,24 +291,24 @@ abstract final class Balance {
     [Cost.ore(Ore.mithril, 5000)],
   ];
 
-  /// Each level of digging speed and the next depth costs ore. The first
-  /// level costs [MiningCost.first], each level [MiningCost.growth] times
-  /// more, and every [MiningCost.levelsPerOre] levels the price moves to the
+  /// Each level of digging speed, the next depth and rich veins costs ore. The first
+  /// level costs [TieredCost.first], each level [TieredCost.growth] times
+  /// more, and every [TieredCost.levelsPerOre] levels the price moves to the
   /// next ore and starts over. The next depth is paid with the ore of the
   /// deepest depth so far.
-  static const Map<MiningUpgrade, MiningCost> miningCosts = {
-    MiningUpgrade.diggingSpeed: MiningCost(
+  static const Map<MiningUpgrade, TieredCost> miningCosts = {
+    MiningUpgrade.diggingSpeed: TieredCost(
       first: 100,
       growth: 1.6,
       levelsPerOre: 5,
     ),
-    MiningUpgrade.nextDepth: MiningCost(
+    MiningUpgrade.nextDepth: TieredCost(
       first: 150,
       growth: 1.8,
       levelsPerOre: depthsPerOre,
     ),
     // One level for each ore.
-    MiningUpgrade.richVeins: MiningCost(first: 300, growth: 1, levelsPerOre: 1),
+    MiningUpgrade.richVeins: TieredCost(first: 300, growth: 1, levelsPerOre: 1),
   };
 
   // Rich veins, which appear while the player watches the mine.
@@ -376,6 +376,64 @@ abstract final class Balance {
     MineHeroUpgrade.regeneration: 40,
   };
   static const double mineHeroCostGrowth = 1.25;
+
+  // The blacksmith, inside the mine.
+
+  /// How much ore one bar of each ore takes, with one orb of the same place
+  /// in the order, and how long it takes.
+  static const Map<Ore, BarStats> bars = {
+    Ore.copper: BarStats(ore: 20, seconds: 120),
+    Ore.tin: BarStats(ore: 25, seconds: 180),
+    Ore.iron: BarStats(ore: 30, seconds: 240),
+    Ore.silver: BarStats(ore: 35, seconds: 300),
+    Ore.cobalt: BarStats(ore: 40, seconds: 420),
+    Ore.platinum: BarStats(ore: 45, seconds: 540),
+    Ore.titanium: BarStats(ore: 50, seconds: 720),
+    Ore.mithril: BarStats(ore: 60, seconds: 900),
+  };
+
+  /// Forges the blacksmith starts with.
+  static const int startingForges = 1;
+
+  /// How much one tap on the forge takes off the bars, as a share of a bar's
+  /// time.
+  static const double smeltTapShare = 0.005;
+
+  /// What one level of each smithing upgrade adds, as a share: faster
+  /// smelting, faster digging, more damage and more health. Forges and
+  /// lanterns count one each.
+  static const Map<SmithingUpgrade, double> smithingSteps = {
+    SmithingUpgrade.smeltingSpeed: 0.05,
+    SmithingUpgrade.forges: 1,
+    SmithingUpgrade.pickaxe: 0.04,
+    SmithingUpgrade.lantern: 1,
+    SmithingUpgrade.weapon: 0.05,
+    SmithingUpgrade.armour: 0.05,
+  };
+
+  /// The price of each level of more forges, in bars.
+  static const List<Price> forgeCosts = [
+    [Cost.bars(Ore.copper, 10)],
+    [Cost.bars(Ore.iron, 10)],
+    [Cost.bars(Ore.cobalt, 10)],
+    [Cost.bars(Ore.titanium, 10)],
+  ];
+
+  /// The other smithing upgrades cost bars, moving to the next bar every
+  /// [TieredCost.levelsPerOre] levels. Lantern N, made of bar N, lights the
+  /// way to the first depth of ore N + 1, so there is one fewer lantern than
+  /// ores.
+  static const Map<SmithingUpgrade, TieredCost> smithingCosts = {
+    SmithingUpgrade.smeltingSpeed: TieredCost(
+      first: 3,
+      growth: 1.5,
+      levelsPerOre: 5,
+    ),
+    SmithingUpgrade.pickaxe: TieredCost(first: 4, growth: 1.4, levelsPerOre: 5),
+    SmithingUpgrade.lantern: TieredCost(first: 8, growth: 1, levelsPerOre: 1),
+    SmithingUpgrade.weapon: TieredCost(first: 4, growth: 1.4, levelsPerOre: 5),
+    SmithingUpgrade.armour: TieredCost(first: 4, growth: 1.4, levelsPerOre: 5),
+  };
 
   // Gold.
 
@@ -473,8 +531,16 @@ class OrbStats {
   final double seconds;
 }
 
-class MiningCost {
-  const MiningCost({
+class BarStats {
+  const BarStats({required this.ore, required this.seconds});
+
+  /// How much of its ore one bar takes. It also takes one orb.
+  final int ore;
+  final double seconds;
+}
+
+class TieredCost {
+  const TieredCost({
     required this.first,
     required this.growth,
     required this.levelsPerOre,

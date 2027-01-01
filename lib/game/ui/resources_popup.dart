@@ -17,6 +17,7 @@ class ResourcesPopup extends StatefulWidget {
     required this.game,
     this.withOrbs = false,
     this.withOres = false,
+    this.withBars = false,
   });
 
   /// Opened from the battle: materials only.
@@ -28,9 +29,13 @@ class ResourcesPopup extends StatefulWidget {
   /// Opened from the mine: materials and ore.
   static const String mineId = 'mine-resources';
 
+  /// Opened from the blacksmith: materials, orbs, ore and bars.
+  static const String blacksmithId = 'blacksmith-resources';
+
   final IdleGame game;
   final bool withOrbs;
   final bool withOres;
+  final bool withBars;
 
   @override
   State<ResourcesPopup> createState() => _ResourcesPopupState();
@@ -41,7 +46,9 @@ class _ResourcesPopupState extends State<ResourcesPopup>
   @override
   Widget build(BuildContext context) {
     final progress = widget.game.progress;
-    final id = widget.withOrbs
+    final id = widget.withBars
+        ? ResourcesPopup.blacksmithId
+        : widget.withOrbs
         ? ResourcesPopup.transmutationistId
         : widget.withOres
         ? ResourcesPopup.mineId
@@ -73,6 +80,14 @@ class _ResourcesPopupState extends State<ResourcesPopup>
               oreIcon(ore),
               oreName(ore),
               progress.mine.ores[ore]!,
+            ),
+        if (widget.withBars)
+          for (final ore in Ore.values)
+            _row(
+              'bar-${ore.name}',
+              barIcon(ore),
+              barName(ore),
+              progress.forge.bars[ore]!,
             ),
       ],
     );
@@ -177,3 +192,10 @@ Map<String, Color> orePalette(Ore ore) {
 /// The picture of [ore].
 Widget oreIcon(Ore ore, {double pixel = 3}) =>
     PixelArtIcon(oreArt, orePalette(ore), pixel: pixel);
+
+/// Such as "Copper bar".
+String barName(Ore ore) => '${oreNames[ore]} bar';
+
+/// The picture of a bar of [ore].
+Widget barIcon(Ore ore, {double pixel = 3}) =>
+    PixelArtIcon(barArt, orePalette(ore), pixel: pixel);

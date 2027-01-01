@@ -43,8 +43,11 @@ Shared rules: @../idle_mobile_dev/CLAUDE.md
   - `model/mine.dart` and `ui/mine_view.dart`: the mine, where miners
     dig ore at depths. Ores are in `model/ore.dart`, one for each material
     and in the same order, so a new kind of monster adds four ores too. Its
-    button is where the blacksmith's was. The blacksmith will open from inside
-    the mine. Rich veins and events are in `Mine` too; their small games are
+    button is where the blacksmith's was. The blacksmith opens from inside
+    the mine: `model/forge.dart` and `ui/blacksmith_view.dart`. Its forges smelt
+    bars from ore and orbs, and bars pay for smithing upgrades in `Progress`.
+    The first depth of each ore after copper needs a lantern from the
+    blacksmith. Rich veins and events are in `Mine` too; their small games are
     in `ui/mine_event_panel.dart`, and the banner in `ui/mine_banner.dart`. Upgrade rows shared by the sub-games are in `ui/upgrade_row.dart`.
   - `ui/`: popups, built as Flutter widgets and shown as Flame overlays. They
     are registered in `IdleGame.widgetFor`. Menus with many options go here,

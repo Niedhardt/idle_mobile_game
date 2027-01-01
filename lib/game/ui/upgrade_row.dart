@@ -90,6 +90,7 @@ Widget costIcon(Cost cost) => switch (cost.resource) {
   Resource.material => materialIcon(cost.material, pixel: 2),
   Resource.orb => orbIcon(cost.material, pixel: 2),
   Resource.ore => oreIcon(cost.ore!, pixel: 2),
+  Resource.bar => barIcon(cost.ore!, pixel: 2),
 };
 
 /// Everything on a price button before its last amount: the icons and

@@ -126,6 +126,14 @@ class WelcomeBackPopup extends StatelessWidget {
               oreName(ore),
               '+${formatAmount(report.ores[ore]!)}',
             ),
+        for (final ore in Ore.values)
+          if (report.bars[ore]! > 0)
+            row(
+              'bar-${ore.name}',
+              barIcon(ore),
+              barName(ore),
+              '+${formatAmount(report.bars[ore]!)}',
+            ),
       ],
     );
   }

@@ -12,6 +12,7 @@ import '../model/mine.dart';
 import '../model/ore.dart';
 import '../model/progress.dart';
 import '../model/upgrade.dart';
+import 'blacksmith_view.dart';
 import 'mine_event_panel.dart';
 import 'popup.dart';
 import 'resources_popup.dart';
@@ -187,6 +188,15 @@ class _MineViewState extends State<MineView>
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
+            // The blacksmith works by the mine's entrance.
+            PixelIconButton(
+              key: const ValueKey('mine-blacksmith'),
+              art: blacksmithIconArt,
+              width: 48,
+              height: 32,
+              onTap: () => widget.game.overlays.add(BlacksmithView.id),
+            ),
+            const SizedBox(width: 6),
             PixelIconButton(
               key: const ValueKey('mine-resources'),
               art: oreArt,
@@ -274,12 +284,17 @@ class _MineViewState extends State<MineView>
               now: formatMiningValue(upgrade, progress.miningLevelOf(upgrade)),
               next: progress.miningCostOf(upgrade) == null
                   ? null
+                  : _lanternFor(upgrade) != null
+                  ? 'needs a ${oreNames[_lanternFor(upgrade)]!.toLowerCase()}'
+                        ' lantern'
                   : formatMiningValue(
                       upgrade,
                       progress.miningLevelOf(upgrade) + 1,
                     ),
               cost: progress.miningCostOf(upgrade),
-              canPay: _canPay(progress.miningCostOf(upgrade)),
+              canPay:
+                  _lanternFor(upgrade) == null &&
+                  _canPay(progress.miningCostOf(upgrade)),
               onBuy: () => setState(() => progress.buyMining(upgrade)),
             ),
         ],
@@ -311,6 +326,11 @@ class _MineViewState extends State<MineView>
       ),
     };
   }
+
+  /// The lantern the next depth needs, which the blacksmith makes.
+  Ore? _lanternFor(MiningUpgrade upgrade) => upgrade == MiningUpgrade.nextDepth
+      ? widget.game.progress.lanternNeeded
+      : null;
 
   bool _canPay(Price? cost) =>
       cost != null && widget.game.progress.canPay(cost);

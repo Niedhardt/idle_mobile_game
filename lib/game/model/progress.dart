@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../balance.dart';
 import 'battle.dart';
+import 'forge.dart';
 import 'game_material.dart';
 import 'mine.dart';
 import 'monster.dart';
@@ -86,6 +87,18 @@ class Progress {
       final level = hero is Map ? read(hero[name]) : 0;
       progress._heroLevels[upgrade] = min(level, heroMaxLevel);
     }
+    // Called the smelter before version 8.
+    final transmuter = json['transmuter'] ?? json['smelter'];
+    if (transmuter is Map<String, dynamic>) {
+      progress.transmuter = Transmuter.fromJson(
+        transmuter,
+        materials: progress.materials,
+        circles: progress.circleCount,
+        unlockedOrbs: progress.unlockedOrbs,
+      );
+    }
+    progress._applyTransmuter();
+    // The forge uses the orbs, so it comes after the transmuter.
     final mining = json['mining'];
     for (final upgrade in MiningUpgrade.values) {
       final level = mining is Map ? read(mining[upgrade.name]) : 0;
@@ -104,18 +117,24 @@ class Progress {
         unlockedDepths: progress.unlockedDepths,
       );
     }
-    progress._applyMine();
-    // Called the smelter before version 8.
-    final transmuter = json['transmuter'] ?? json['smelter'];
-    if (transmuter is Map<String, dynamic>) {
-      progress.transmuter = Transmuter.fromJson(
-        transmuter,
-        materials: progress.materials,
-        circles: progress.circleCount,
-        unlockedOrbs: progress.unlockedOrbs,
+    // Called smithing, because old saves used "blacksmith" for what is now
+    // the transmutationist.
+    final smithing = json['smithing'];
+    for (final upgrade in SmithingUpgrade.values) {
+      final level = smithing is Map ? read(smithing[upgrade.name]) : 0;
+      progress._smithingLevels[upgrade] = min(level, smithingMaxLevel(upgrade));
+    }
+    final forge = json['forge'];
+    if (forge is Map<String, dynamic>) {
+      progress.forge = Forge.fromJson(
+        forge,
+        ores: progress.mine.ores,
+        orbs: progress.transmuter.orbs,
+        forges: progress.forgeCount,
+        unlockedBars: progress.unlockedBars,
       );
     }
-    progress._applyTransmuter();
+    progress._applyMine();
     return progress;
   }
 
@@ -132,6 +151,9 @@ class Progress {
   /// The miners and the ore they dug.
   late Mine mine = Mine();
 
+  /// The blacksmith's forges and the bars they made.
+  late Forge forge = Forge(ores: mine.ores, orbs: transmuter.orbs);
+
   /// All experience ever gained. It never goes down.
   int experience = 0;
   int kills = 0;
@@ -141,6 +163,7 @@ class Progress {
   final Map<HeroUpgrade, int> _heroLevels = {};
   final Map<MiningUpgrade, int> _miningLevels = {};
   final Map<MineHeroUpgrade, int> _mineHeroLevels = {};
+  final Map<SmithingUpgrade, int> _smithingLevels = {};
 
   /// Hero upgrades stop when the price has gone through every colour of bar.
   static final int heroMaxLevel =
@@ -163,6 +186,10 @@ class Progress {
       for (final u in MineHeroUpgrade.values) u.name: mineHeroLevelOf(u),
     },
     'mine': mine.toJson(),
+    'smithing': {
+      for (final u in SmithingUpgrade.values) u.name: smithingLevelOf(u),
+    },
+    'forge': forge.toJson(),
   };
 
   PlayerLevel get playerLevel => PlayerLevel.of(experience);
@@ -174,7 +201,10 @@ class Progress {
     // follows the suggestion.
     enemyCount = suggestedEnemyCount;
     battle
-      ..damage = valueOf(Upgrade.damage) * heroValueOf(HeroUpgrade.damage)
+      ..damage =
+          valueOf(Upgrade.damage) *
+          heroValueOf(HeroUpgrade.damage) *
+          smithingValueOf(SmithingUpgrade.weapon)
       ..fingerShare = heroValueOf(HeroUpgrade.fingerDamage)
       ..attackInterval =
           1 /
@@ -184,7 +214,10 @@ class Progress {
       ..regeneration = mineHeroValueOf(MineHeroUpgrade.regeneration)
       ..targets = valueOf(Upgrade.targets).round()
       ..enemyCount = enemyCount;
-    final maxHealth = valueOf(Upgrade.health) * heroValueOf(HeroUpgrade.health);
+    final maxHealth =
+        valueOf(Upgrade.health) *
+        heroValueOf(HeroUpgrade.health) *
+        smithingValueOf(SmithingUpgrade.armour);
     if (battle.phase != BattlePhase.defeated) {
       battle.health = min(
         maxHealth,
@@ -393,10 +426,25 @@ class Progress {
     return [Cost.ore(Ore.values[level ~/ cost.levelsPerOre], amount.round())];
   }
 
+  /// The lantern the next depth needs and the player does not have, or null.
+  /// The first depth of each ore after copper needs the lantern made of the
+  /// ore before it.
+  Ore? get lanternNeeded {
+    if (unlockedDepths >= Mine.depthCount) {
+      return null;
+    }
+    final lanterns = smithingLevelOf(SmithingUpgrade.lantern);
+    return Mine.oreAt(unlockedDepths).index > lanterns
+        ? Ore.values[lanterns]
+        : null;
+  }
+
   /// Returns whether the player could afford it.
   bool buyMining(MiningUpgrade upgrade) {
     final cost = miningCostOf(upgrade);
-    if (cost == null || !canPay(cost)) {
+    if (cost == null ||
+        !canPay(cost) ||
+        (upgrade == MiningUpgrade.nextDepth && lanternNeeded != null)) {
       return false;
     }
     _pay(cost);
@@ -423,9 +471,71 @@ class Progress {
     mine
       ..unlockedDepths = unlockedDepths
       ..minerCount = minerCount
-      ..speed = diggingSpeedAt(miningLevelOf(MiningUpgrade.diggingSpeed))
+      ..speed =
+          diggingSpeedAt(miningLevelOf(MiningUpgrade.diggingSpeed)) *
+          smithingValueOf(SmithingUpgrade.pickaxe)
       ..veinInterval = veinIntervalAt(miningLevelOf(MiningUpgrade.richVeins));
+    forge
+      ..unlockedBars = unlockedBars
+      ..forgeCount = forgeCount
+      ..speed = smithingValueOf(SmithingUpgrade.smeltingSpeed);
   }
+
+  // The blacksmith's upgrades, paid with bars.
+
+  int smithingLevelOf(SmithingUpgrade upgrade) => _smithingLevels[upgrade] ?? 0;
+
+  /// The highest level of [upgrade].
+  static int smithingMaxLevel(SmithingUpgrade upgrade) => switch (upgrade) {
+    SmithingUpgrade.forges => Balance.forgeCosts.length,
+    SmithingUpgrade.lantern => Ore.values.length - 1,
+    _ => Balance.smithingCosts[upgrade]!.levelsPerOre * Ore.values.length,
+  };
+
+  /// What [upgrade] gives at [level]: a multiplier for smelting, digging,
+  /// damage or health, or the number of forges or lanterns.
+  static double smithingValueAt(SmithingUpgrade upgrade, int level) {
+    final added = Balance.smithingSteps[upgrade]! * level;
+    return switch (upgrade) {
+      SmithingUpgrade.forges => Balance.startingForges + added,
+      SmithingUpgrade.lantern => added,
+      _ => 1 + added,
+    };
+  }
+
+  double smithingValueOf(SmithingUpgrade upgrade) =>
+      smithingValueAt(upgrade, smithingLevelOf(upgrade));
+
+  /// The price of the next level, or null when there is none.
+  Price? smithingCostOf(SmithingUpgrade upgrade) {
+    final level = smithingLevelOf(upgrade);
+    if (level >= smithingMaxLevel(upgrade)) {
+      return null;
+    }
+    if (upgrade == SmithingUpgrade.forges) {
+      return Balance.forgeCosts[level];
+    }
+    final cost = Balance.smithingCosts[upgrade]!;
+    final amount = cost.first * pow(cost.growth, level % cost.levelsPerOre);
+    return [Cost.bars(Ore.values[level ~/ cost.levelsPerOre], amount.round())];
+  }
+
+  /// Returns whether the player could afford it.
+  bool buySmithing(SmithingUpgrade upgrade) {
+    final cost = smithingCostOf(upgrade);
+    if (cost == null || !canPay(cost)) {
+      return false;
+    }
+    _pay(cost);
+    _smithingLevels[upgrade] = smithingLevelOf(upgrade) + 1;
+    _applyMine();
+    return true;
+  }
+
+  int get forgeCount => smithingValueOf(SmithingUpgrade.forges).round();
+
+  /// Bars of the ores the mine has reached can be made.
+  int get unlockedBars => mine.deepestOre.index + 1;
 
   /// Gives the reward of [event], which the player just won, and takes it
   /// off the waiting list.
@@ -507,6 +617,7 @@ class Progress {
     Resource.material => materials[cost.material]!,
     Resource.orb => transmuter.orbs[cost.material]!,
     Resource.ore => mine.ores[cost.ore]!,
+    Resource.bar => forge.bars[cost.ore]!,
   };
 
   bool canPay(Price price) =>
@@ -522,6 +633,8 @@ class Progress {
               transmuter.orbs[cost.material]! - cost.amount;
         case Resource.ore:
           mine.ores[cost.ore!] = mine.ores[cost.ore]! - cost.amount;
+        case Resource.bar:
+          forge.bars[cost.ore!] = forge.bars[cost.ore]! - cost.amount;
       }
     }
   }

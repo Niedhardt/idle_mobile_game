@@ -8,6 +8,8 @@ import 'package:idle_mobile_game/game/model/player_level.dart';
 import 'package:idle_mobile_game/game/model/unlock.dart';
 import 'package:idle_mobile_game/game/model/upgrade.dart';
 import 'package:idle_mobile_game/game/components/game_button.dart';
+import 'package:idle_mobile_game/game/model/forge.dart';
+import 'package:idle_mobile_game/game/ui/blacksmith_view.dart';
 import 'package:idle_mobile_game/game/ui/mine_banner.dart';
 import 'package:idle_mobile_game/game/ui/mine_event_panel.dart';
 import 'package:idle_mobile_game/game/ui/mine_view.dart';
@@ -312,5 +314,69 @@ void main() {
     await tapKey(tester, 'testing-vein');
     expect(game.overlays.isActive(MineView.id), isTrue);
     expect(game.progress.mine.vein, isNotNull);
+  });
+
+  testWidgets('the blacksmith opens from the mine, smelts and sells upgrades', (
+    tester,
+  ) async {
+    final game = await openMine(tester);
+    final progress = game.progress;
+    await tapKey(tester, 'mine-blacksmith');
+    expect(game.overlays.isActive(BlacksmithView.id), isTrue);
+    expect(textOf(tester, 'forge-status'), 'Pick a bar to make');
+    expect(
+      tester
+          .widget<PixelButton>(find.byKey(const ValueKey('smelt-copper')))
+          .label,
+      'Smelt',
+    );
+    expect(
+      tester.widget<PixelButton>(find.byKey(const ValueKey('smelt-tin'))).label,
+      'Locked',
+    );
+
+    final copper = Balance.bars[Ore.copper]!;
+    progress.mine.ores[Ore.copper] = copper.ore;
+    progress.transmuter.orbs[Forge.orbFor(Ore.copper)] = 1;
+    await tapKey(tester, 'smelt-copper');
+    expect(progress.forge.selected, Ore.copper);
+    expect(find.text('Stop'), findsOneWidget);
+    expect(progress.mine.ores[Ore.copper], 0);
+
+    // Tapping the forge helps, and the bar is done in time.
+    await tapKey(tester, 'forge');
+    expect(progress.forge.fractionOf(0), greaterThan(0));
+    // The game moves the forge on while the mine is open.
+    for (var i = 0; i < copper.seconds * 10; i++) {
+      game.update(0.1);
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(progress.forge.bars[Ore.copper], 1);
+    expect(textOf(tester, 'forge-status'), startsWith('Waiting'));
+
+    progress.forge.bars[Ore.copper] = 1000;
+    await tapKey(tester, 'tab-tools');
+    await tapKey(tester, 'buy-smithing-pickaxe');
+    expect(progress.smithingLevelOf(SmithingUpgrade.pickaxe), 1);
+    await tapKey(tester, 'tab-gear');
+    await tapKey(tester, 'buy-smithing-weapon');
+    expect(progress.smithingLevelOf(SmithingUpgrade.weapon), 1);
+
+    await tapKey(tester, 'blacksmith-back');
+    expect(game.overlays.isActive(BlacksmithView.id), isFalse);
+    expect(game.overlays.isActive(MineView.id), isTrue);
+  });
+
+  testWidgets('the next depth of a new ore asks for a lantern', (tester) async {
+    final game = await openMine(tester);
+    final progress = game.progress;
+    progress.mine.ores[Ore.copper] = 1000000;
+    for (var i = 1; i < Balance.depthsPerOre; i++) {
+      progress.buyMining(MiningUpgrade.nextDepth);
+    }
+    await tapKey(tester, 'tab-mine-upgrades');
+    expect(find.textContaining('needs a copper lantern'), findsOneWidget);
+    await tapKey(tester, 'buy-mining-nextDepth');
+    expect(progress.unlockedDepths, Balance.depthsPerOre);
   });
 }

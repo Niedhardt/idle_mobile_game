@@ -152,6 +152,11 @@ void main() {
       'prices move along the ores, and next depth takes the deepest ore',
       () {
         final progress = rich();
+        // Each new ore also needs a lantern from the blacksmith.
+        for (final ore in Ore.values) {
+          progress.forge.bars[ore] = 1000;
+        }
+        while (progress.buySmithing(SmithingUpgrade.lantern)) {}
         for (final upgrade in MiningUpgrade.values) {
           var last = -1;
           while (progress.miningCostOf(upgrade) != null) {

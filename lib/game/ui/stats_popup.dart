@@ -156,6 +156,38 @@ List<(String, List<Stat>)> statsOf(IdleGame game) {
           stat('depths', 'Depths unlocked', '${progress.unlockedDepths}'),
         ],
       ),
+    if (level.level >= Balance.mineLevel)
+      (
+        'Blacksmith',
+        [
+          stat('forges', 'Forges', '${progress.forgeCount}'),
+          stat(
+            'smelting-speed',
+            'Smelting speed',
+            formatMultiplier(progress.forge.speed),
+          ),
+          stat(
+            'pickaxe',
+            'Pickaxe digging',
+            formatMultiplier(progress.smithingValueOf(SmithingUpgrade.pickaxe)),
+          ),
+          stat(
+            'lanterns',
+            'Lanterns',
+            '${progress.smithingLevelOf(SmithingUpgrade.lantern)}',
+          ),
+          stat(
+            'weapon',
+            'Sword damage',
+            formatMultiplier(progress.smithingValueOf(SmithingUpgrade.weapon)),
+          ),
+          stat(
+            'armour',
+            'Armour health',
+            formatMultiplier(progress.smithingValueOf(SmithingUpgrade.armour)),
+          ),
+        ],
+      ),
     (
       'Record',
       [

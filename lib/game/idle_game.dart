@@ -26,6 +26,7 @@ import 'model/slime_color.dart';
 import 'model/unlock.dart';
 import 'model/upgrade.dart';
 import 'save_store.dart';
+import 'ui/blacksmith_view.dart';
 import 'ui/mine_banner.dart';
 import 'ui/mine_view.dart';
 import 'ui/transmutationist_view.dart';
@@ -75,6 +76,13 @@ class IdleGame extends FlameGame {
       MineView.id: (context, game) => MineView(game: game),
       ResourcesPopup.mineId: (context, game) =>
           ResourcesPopup(game: game, withOres: true),
+      BlacksmithView.id: (context, game) => BlacksmithView(game: game),
+      ResourcesPopup.blacksmithId: (context, game) => ResourcesPopup(
+        game: game,
+        withOrbs: true,
+        withOres: true,
+        withBars: true,
+      ),
       // Last, so it shows over everything else.
       MineBanner.id: (context, game) => MineBanner(game: game),
       TestingPopup.id: (context, game) => TestingPopup(game: game),
@@ -383,6 +391,7 @@ class IdleGame extends FlameGame {
     progress.transmuter.update(step);
     if (mineOpen) {
       progress.mine.update(step);
+      progress.forge.update(step);
     }
     _checkPlayerLevel();
     _stageText.text = 'Stage ${battle.level}';
@@ -508,6 +517,8 @@ class IdleGame extends FlameGame {
       StatsPopup.id,
       TransmutationistView.id,
       ResourcesPopup.transmutationistId,
+      BlacksmithView.id,
+      ResourcesPopup.blacksmithId,
       MineBanner.id,
       TestingPopup.id,
     ]);

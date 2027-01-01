@@ -19,7 +19,11 @@ enum MiningUpgrade { miners, diggingSpeed, nextDepth, richVeins }
 /// the other hero upgrades do not.
 enum MineHeroUpgrade { attackSpeed, criticalHits, regeneration }
 
-enum Resource { material, orb, ore }
+/// What the blacksmith makes with bars: faster smelting and more forges, the
+/// miners' pickaxe and lanterns, and the hero's weapon and armour.
+enum SmithingUpgrade { smeltingSpeed, forges, pickaxe, lantern, weapon, armour }
+
+enum Resource { material, orb, ore, bar }
 
 /// An amount of one material, of orbs of one material, or of one ore.
 class Cost {
@@ -35,10 +39,14 @@ class Cost {
     : resource = Resource.ore,
       _material = null;
 
+  const Cost.bars(Ore this.ore, this.amount)
+    : resource = Resource.bar,
+      _material = null;
+
   final Resource resource;
   final GameMaterial? _material;
 
-  /// The ore, for a cost in ore. Null otherwise.
+  /// The ore, for a cost in ore or bars. Null otherwise.
   final Ore? ore;
   final int amount;
 
@@ -65,6 +73,7 @@ class Cost {
     Resource.material => '$amount ${material.name}',
     Resource.orb => '$amount ${material.name} orbs',
     Resource.ore => '$amount ${ore!.name} ore',
+    Resource.bar => '$amount ${ore!.name} bars',
   };
 }
 

@@ -15,6 +15,7 @@ class OfflineReport {
     required this.materials,
     required this.orbs,
     required this.ores,
+    required this.bars,
     this.mineEvents = 0,
     required this.experience,
     required this.stageBefore,
@@ -35,6 +36,7 @@ class OfflineReport {
   final Map<GameMaterial, int> materials;
   final Map<GameMaterial, int> orbs;
   final Map<Ore, int> ores;
+  final Map<Ore, int> bars;
 
   /// Events waiting in the mine when the player came back.
   final int mineEvents;
@@ -46,7 +48,7 @@ class OfflineReport {
 }
 
 /// Plays the time away at [Balance.offlineSpeed]: the battle with no finger,
-/// the circles and the mine. Adds what was earned to [progress] and starts a new run
+/// the circles, the mine and the forges. Adds what was earned to [progress] and starts a new run
 /// in [battle]. With Auto on, the hero moves up and ends on the highest stage
 /// that was cleared. With Auto off, it stays on the chosen stage, unless it
 /// was defeated there. Returns null when the time away is too short to count.
@@ -66,6 +68,7 @@ OfflineReport? playOffline({
   final materials = Map.of(progress.materials);
   final orbs = Map.of(progress.transmuter.orbs);
   final ores = Map.of(progress.mine.ores);
+  final bars = Map.of(progress.forge.bars);
   final experience = progress.experience;
   final levelBefore = progress.playerLevel.level;
   final stageBefore = battle.level;
@@ -122,6 +125,8 @@ OfflineReport? playOffline({
   // The miners dig only if the mine was open when the player left.
   if (levelBefore >= Balance.mineLevel) {
     progress.mine.update(seconds, away: true);
+    // The forges use the ore that was there and that was dug.
+    progress.forge.update(seconds);
   }
 
   if (!autoBefore && !defeated) {
@@ -146,6 +151,7 @@ OfflineReport? playOffline({
         m: progress.transmuter.orbs[m]! - orbs[m]!,
     },
     ores: {for (final o in Ore.values) o: progress.mine.ores[o]! - ores[o]!},
+    bars: {for (final o in Ore.values) o: progress.forge.bars[o]! - bars[o]!},
     mineEvents: levelBefore >= Balance.mineLevel
         ? progress.mine.events.length
         : 0,
